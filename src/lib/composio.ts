@@ -32,7 +32,39 @@ type ExecuteResponse = {
 };
 
 export function getComposioApiKey(): string {
-  return process.env.COMPOSIO_API_KEY?.trim() ?? "";
+  let value = process.env.COMPOSIO_API_KEY?.trim() ?? "";
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    value = value.slice(1, -1).trim();
+  }
+  return value;
+}
+
+function composioAuthHeaders(apiKey: string): Record<string, string> {
+  if (apiKey.startsWith("uak_")) {
+    return { "x-user-api-key": apiKey };
+  }
+  return { "x-api-key": apiKey };
+}
+
+async function composioErrorMessage(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await response.json()) as {
+      error?: { message?: string; suggested_fix?: string } | string;
+      message?: string;
+    };
+    const message =
+      typeof body.error === "string"
+        ? body.error
+        : body.error?.message ?? body.message ?? "";
+    const fix = typeof body.error === "object" ? body.error?.suggested_fix : "";
+    const detail = [message, fix].filter(Boolean).join(" ");
+    return detail ? `${fallback} ${detail}` : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 export function getComposioStatus(): ComposioStatus {
@@ -52,7 +84,7 @@ async function composioFetch(path: string, init?: RequestInit): Promise<Response
   return fetch(`${COMPOSIO_API_BASE}${path}`, {
     ...init,
     headers: {
-      "x-api-key": apiKey,
+      ...composioAuthHeaders(apiKey),
       "content-type": "application/json",
       ...(init?.headers ?? {}),
     },
@@ -69,7 +101,12 @@ export async function listActiveRedditAccounts(): Promise<ConnectedRedditAccount
 
   const response = await composioFetch(`/connected_accounts?${params.toString()}`);
   if (!response.ok) {
-    throw new Error(`Composio connected-account lookup failed with HTTP ${response.status}.`);
+    throw new Error(
+      await composioErrorMessage(
+        response,
+        `Composio connected-account lookup failed with HTTP ${response.status}.`,
+      ),
+    );
   }
   const body = (await response.json()) as ConnectedAccountsResponse;
   return (body.items ?? [])
@@ -103,10 +140,12 @@ export async function executeRedditTool(
     method: "POST",
     body: JSON.stringify(payload),
   });
-  const body = (await response.json()) as ExecuteResponse & { error?: unknown };
   if (!response.ok) {
-    throw new Error(`Composio tool ${toolSlug} failed with HTTP ${response.status}.`);
+    throw new Error(
+      await composioErrorMessage(response, `Composio tool ${toolSlug} failed with HTTP ${response.status}.`),
+    );
   }
+  const body = (await response.json()) as ExecuteResponse & { error?: unknown };
   if (body.successful === false) {
     throw new Error(typeof body.error === "string" && body.error ? body.error : `Composio tool ${toolSlug} was not successful.`);
   }
