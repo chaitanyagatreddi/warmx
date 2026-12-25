@@ -28,7 +28,7 @@ Published WarmX uses Grok Build sign-in. Local preview uses a simulated viewer n
 
 ## Composio
 
-Use the Composio account on `gatreddi26@gmail.com` with Reddit connected. Add `COMPOSIO_API_KEY` through App Secrets. Do not commit the key.
+Use the Composio account on `gatreddi26@gmail.com` with Reddit connected. Add the Platform project API key that starts with `ak_` as `COMPOSIO_API_KEY` through App Secrets. A Connect key that starts with `ck_` is for MCP clients and cannot list connected accounts. Do not commit the key.
 
 WarmX lists active Reddit connections from Composio and refuses to guess if none or more than one are found. It also stops if the dashboard connection user ID is not returned.
 

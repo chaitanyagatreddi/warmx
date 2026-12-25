@@ -1,6 +1,6 @@
 import { requireIdentity } from "../../../../cursor/identity";
 import { refuseCrossSiteWrite } from "@/lib/http";
-import { getComposioStatus } from "@/lib/composio";
+import { composioKeyBlockMessage, getComposioStatus } from "@/lib/composio";
 import { syncFirstPage } from "@/lib/sync";
 
 export async function POST(request: Request) {
@@ -12,9 +12,20 @@ export async function POST(request: Request) {
   if (identity instanceof Response) {
     return identity;
   }
-  if (!getComposioStatus().apiKeyConfigured) {
+  const composio = getComposioStatus();
+  if (!composio.apiKeyConfigured) {
     return Response.json(
       { error: "COMPOSIO_API_KEY is saved as an App Secret, but this preview cannot receive it. Live fetch stays off here." },
+      { status: 503 },
+    );
+  }
+  if (!composio.liveFetchEnabled) {
+    return Response.json(
+      {
+        error:
+          composioKeyBlockMessage(composio.keyKind) ??
+          "COMPOSIO_API_KEY cannot be used for live Reddit fetch.",
+      },
       { status: 503 },
     );
   }

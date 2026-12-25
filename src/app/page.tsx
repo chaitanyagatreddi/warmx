@@ -5,10 +5,10 @@ import { SignedOut } from "@/components/signed-out";
 import { SyncButton } from "@/components/sync-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getComposioStatus } from "@/lib/composio";
+import { describeComposioConnection, getComposioStatus } from "@/lib/composio";
 import { safeHttpUrl } from "@/lib/http";
 import { getViewer } from "@/lib/viewer";
-import { getOverview } from "@/lib/warmx";
+import { getLatestSyncRuns, getOverview } from "@/lib/warmx";
 
 async function Overview() {
   await connection();
@@ -16,8 +16,13 @@ async function Overview() {
   if (!viewer.verified) {
     return <SignedOut />;
   }
-  const [{ accounts, accountCount, remainingSlots, postCount, commentCount, snapshotCount }, composio] =
-    await Promise.all([getOverview(), Promise.resolve(getComposioStatus())]);
+  const [{ accounts, accountCount, remainingSlots, postCount, commentCount, snapshotCount }, composio, latestSyncs, connectionNote] =
+    await Promise.all([
+      getOverview(),
+      Promise.resolve(getComposioStatus()),
+      getLatestSyncRuns(),
+      describeComposioConnection(),
+    ]);
 
   return (
     <div className="space-y-6">
@@ -57,6 +62,9 @@ async function Overview() {
                     {account.postCount} posts, {account.commentCount} comments, {account.snapshotCount}{" "}
                     snapshots
                   </p>
+                  {latestSyncs[account.id]?.status === "error" && latestSyncs[account.id]?.error ? (
+                    <p className="text-sm text-destructive">Last sync failed: {latestSyncs[account.id]?.error}</p>
+                  ) : null}
                   <SyncButton enabled={composio.liveFetchEnabled} accountId={account.id} />
                 </div>
               );
@@ -87,11 +95,7 @@ async function Overview() {
           <Badge variant={composio.apiKeyConfigured ? "secondary" : "outline"}>
             {composio.apiKeyConfigured ? "API key present" : "API key saved, not available in this preview"}
           </Badge>
-          <p className="text-sm text-muted-foreground">
-            {composio.liveFetchEnabled
-              ? "Live fetch can run. Sync one tracked account at a time."
-              : "COMPOSIO_API_KEY is saved as an App Secret. This preview cannot receive that secret, so live sync stays off here and the stored counts stay at 0."}
-          </p>
+          <p className="text-sm text-muted-foreground">{connectionNote}</p>
         </CardContent>
       </Card>
 

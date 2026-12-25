@@ -2,10 +2,14 @@ const COMPOSIO_API_BASE = "https://backend.composio.dev/api/v3.1";
 const REDDIT_TOOLKIT_VERSION = "20261214_00";
 const TRACKED_USERNAME = "Careful-Assistant481";
 
+export type ComposioKeyKind = "missing" | "project" | "user" | "organization" | "connect" | "unrecognized";
+
 export type ComposioStatus = {
   apiKeyConfigured: boolean;
   liveFetchEnabled: boolean;
   trackedUsername: string;
+  keyKind: ComposioKeyKind;
+  keyLength: number;
 };
 
 export type ConnectedRedditAccount = {
@@ -32,14 +36,71 @@ type ExecuteResponse = {
 };
 
 export function getComposioApiKey(): string {
-  let value = process.env.COMPOSIO_API_KEY?.trim() ?? "";
+  let value = process.env.COMPOSIO_API_KEY ?? "";
+  value = value.replace(/^\uFEFF/, "").trim();
   if (
     (value.startsWith('"') && value.endsWith('"')) ||
     (value.startsWith("'") && value.endsWith("'"))
   ) {
     value = value.slice(1, -1).trim();
   }
-  return value;
+  value = value.replace(/^Bearer\s+/i, "");
+  value = value.replace(/^COMPOSIO_API_KEY\s*=\s*/i, "");
+  value = value.replace(/^x-api-key\s*:\s*/i, "");
+  value = value.replace(/^x-user-api-key\s*:\s*/i, "");
+  return value.replace(/\s+/g, "");
+}
+
+export function getComposioKeyKind(apiKey = getComposioApiKey()): ComposioKeyKind {
+  if (!apiKey) {
+    return "missing";
+  }
+  if (apiKey.startsWith("uak_")) {
+    return "user";
+  }
+  if (apiKey.startsWith("oak_")) {
+    return "organization";
+  }
+  if (apiKey.startsWith("ck_")) {
+    return "connect";
+  }
+  if (apiKey.startsWith("ak_")) {
+    return "project";
+  }
+  return "unrecognized";
+}
+
+export function composioKeyBlocksFetch(kind: ComposioKeyKind): boolean {
+  return kind === "organization" || kind === "connect";
+}
+
+export function composioKeyBlockMessage(kind: ComposioKeyKind): string | null {
+  if (kind === "organization") {
+    return "COMPOSIO_API_KEY is an organization API key. WarmX needs the Platform project API key that starts with ak_, from dashboard.composio.dev → Platform → API Keys.";
+  }
+  if (kind === "connect") {
+    return "COMPOSIO_API_KEY is a Composio Connect key that starts with ck_. That key is for MCP clients. WarmX needs the Platform project API key that starts with ak_, from dashboard.composio.dev → Platform → API Keys.";
+  }
+  return null;
+}
+
+export function describeComposioKey(status: ComposioStatus): string {
+  if (status.keyKind === "missing") {
+    return "COMPOSIO_API_KEY is saved as an App Secret, but this preview cannot receive it.";
+  }
+  if (status.keyKind === "project") {
+    return `Saved value looks like a project API key (${status.keyLength} characters).`;
+  }
+  if (status.keyKind === "user") {
+    return `Saved value looks like a user API key (${status.keyLength} characters). WarmX sends it as x-user-api-key.`;
+  }
+  if (status.keyKind === "organization") {
+    return `Saved value looks like an organization API key (${status.keyLength} characters). WarmX needs the Platform project API key that starts with ak_.`;
+  }
+  if (status.keyKind === "connect") {
+    return `Saved value is a Composio Connect key that starts with ck_ (${status.keyLength} characters). That key is for MCP clients. WarmX needs the Platform project API key that starts with ak_, from dashboard.composio.dev → Platform → API Keys.`;
+  }
+  return `Saved value does not look like a Composio project, user, or organization API key (${status.keyLength} characters).`;
 }
 
 function composioAuthHeaders(apiKey: string): Record<string, string> {
@@ -68,18 +129,52 @@ async function composioErrorMessage(response: Response, fallback: string): Promi
 }
 
 export function getComposioStatus(): ComposioStatus {
-  const apiKeyConfigured = getComposioApiKey() !== "";
+  const apiKey = getComposioApiKey();
+  const keyKind = getComposioKeyKind(apiKey);
+  const apiKeyConfigured = apiKey !== "";
   return {
     apiKeyConfigured,
-    liveFetchEnabled: apiKeyConfigured,
+    liveFetchEnabled: apiKeyConfigured && !composioKeyBlocksFetch(keyKind),
     trackedUsername: TRACKED_USERNAME,
+    keyKind,
+    keyLength: apiKey.length,
   };
+}
+
+export async function describeComposioConnection(): Promise<string> {
+  const status = getComposioStatus();
+  if (!status.apiKeyConfigured) {
+    return "COMPOSIO_API_KEY is saved as an App Secret, but this preview cannot receive it, so WarmX cannot list Reddit connections here.";
+  }
+  if (composioKeyBlocksFetch(status.keyKind)) {
+    return describeComposioKey(status);
+  }
+  try {
+    const accounts = await listActiveRedditAccounts();
+    if (accounts.length === 0) {
+      return `${describeComposioKey(status)} No active Reddit connection was found in Composio.`;
+    }
+    if (accounts.length > 1) {
+      return `${describeComposioKey(status)} More than one active Reddit connection was found. WarmX will not guess which one to use.`;
+    }
+    if (!accounts[0].userId) {
+      return `${describeComposioKey(status)} One active Reddit connection was found, but Composio did not return its user ID. WarmX will not guess that ID.`;
+    }
+    return `${describeComposioKey(status)} One active Reddit connection was found (${accounts[0].id}).`;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Could not list Composio Reddit connections.";
+    return `${describeComposioKey(status)} ${message}`;
+  }
 }
 
 async function composioFetch(path: string, init?: RequestInit): Promise<Response> {
   const apiKey = getComposioApiKey();
   if (!apiKey) {
     throw new Error("COMPOSIO_API_KEY is not set.");
+  }
+  const blocked = composioKeyBlockMessage(getComposioKeyKind(apiKey));
+  if (blocked) {
+    throw new Error(blocked);
   }
   return fetch(`${COMPOSIO_API_BASE}${path}`, {
     ...init,

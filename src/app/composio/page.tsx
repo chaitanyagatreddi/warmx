@@ -5,9 +5,9 @@ import { SyncButton } from "@/components/sync-button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getComposioStatus, listActiveRedditAccounts } from "@/lib/composio";
+import { describeComposioConnection, getComposioStatus } from "@/lib/composio";
 import { getViewer } from "@/lib/viewer";
-import { listAccounts } from "@/lib/warmx";
+import { getLatestSyncRuns, listAccounts } from "@/lib/warmx";
 
 async function ComposioStatus() {
   await connection();
@@ -16,26 +16,11 @@ async function ComposioStatus() {
     return <SignedOut />;
   }
   const status = getComposioStatus();
-  const trackedAccounts = await listAccounts();
-  let connectionNote =
-    "COMPOSIO_API_KEY is saved as an App Secret, but this preview cannot receive it, so WarmX cannot list Reddit connections here.";
-  if (status.apiKeyConfigured) {
-    try {
-      const accounts = await listActiveRedditAccounts();
-      if (accounts.length === 0) {
-        connectionNote = "No active Reddit connection was found in Composio.";
-      } else if (accounts.length > 1) {
-        connectionNote = "More than one active Reddit connection was found. WarmX will not guess which one to use.";
-      } else if (!accounts[0].userId) {
-        connectionNote =
-          "One active Reddit connection was found, but Composio did not return its user ID. WarmX will not guess that ID.";
-      } else {
-        connectionNote = `One active Reddit connection was found (${accounts[0].id}).`;
-      }
-    } catch (error) {
-      connectionNote = error instanceof Error ? error.message : "Could not list Composio Reddit connections.";
-    }
-  }
+  const [trackedAccounts, latestSyncs, connectionNote] = await Promise.all([
+    listAccounts(),
+    getLatestSyncRuns(),
+    describeComposioConnection(),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -48,7 +33,9 @@ async function ComposioStatus() {
       </div>
 
       <Alert>
-        <AlertTitle>{status.liveFetchEnabled ? "Live Reddit fetch can run" : "Live Reddit fetch is off"}</AlertTitle>
+        <AlertTitle>
+          {status.liveFetchEnabled ? "Composio lookup result" : "Live Reddit fetch is off"}
+        </AlertTitle>
         <AlertDescription>{connectionNote}</AlertDescription>
       </Alert>
 
@@ -68,6 +55,9 @@ async function ComposioStatus() {
             {trackedAccounts.map((account) => (
               <div key={account.id} className="space-y-2">
                 <p className="text-sm font-medium">u/{account.username}</p>
+                {latestSyncs[account.id]?.status === "error" && latestSyncs[account.id]?.error ? (
+                  <p className="text-sm text-destructive">Last sync failed: {latestSyncs[account.id]?.error}</p>
+                ) : null}
                 <SyncButton enabled={status.liveFetchEnabled} accountId={account.id} />
               </div>
             ))}

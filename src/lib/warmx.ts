@@ -50,6 +50,15 @@ export type SnapshotRow = {
   captured_at: string;
 };
 
+export type SyncRunRow = {
+  account_id: string;
+  status: string;
+  error: string | null;
+  finished_at: string | null;
+  posts_stored: number;
+  comments_stored: number;
+};
+
 export function normalizeRedditUsername(input: string): string | null {
   let value = input.trim();
   if (/^(www\.|old\.)?reddit\.com\//i.test(value)) {
@@ -134,6 +143,16 @@ export async function addAccount(usernameInput: string): Promise<Account> {
     throw new Error("The account was saved, but WarmX could not read it back.");
   }
   return created;
+}
+
+export async function getLatestSyncRuns(): Promise<Record<string, SyncRunRow>> {
+  const rows = await sql<SyncRunRow>(
+    `select distinct on (account_id)
+       account_id, status, error, finished_at::text, posts_stored, comments_stored
+     from sync_runs
+     order by account_id, started_at desc`,
+  );
+  return Object.fromEntries(rows.map((row) => [row.account_id, row]));
 }
 
 export async function getOverview() {
