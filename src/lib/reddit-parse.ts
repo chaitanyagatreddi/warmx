@@ -173,7 +173,12 @@ export function parseProfile(payload: unknown): ParsedProfile {
  * A Monid run response, as Make passes it on. Crawl4AI's /reddit/user puts posts and comments in output.rows;
  * AnyAPI's /reddit.profile puts karma in output.data.
  */
-export function parseMonidRun(payload: unknown): { posts: ParsedPost[]; comments: ParsedComment[]; karma: number | null } {
+export function parseMonidRun(payload: unknown): {
+  posts: ParsedPost[];
+  comments: ParsedComment[];
+  karma: number | null;
+  incomplete: string | null;
+} {
   const run = asRecord(parseMaybeJson(payload));
   const output = asRecord(run?.output);
   if (!run || !output) {
@@ -223,5 +228,10 @@ export function parseMonidRun(payload: unknown): { posts: ParsedPost[]; comments
   const commentKarma = asNumber(profile?.commentKarma);
   const karma =
     asNumber(profile?.karma) ?? (postKarma !== null || commentKarma !== null ? (postKarma ?? 0) + (commentKarma ?? 0) : null);
-  return { posts, comments, karma };
+  // Crawl4AI can come back short without an error: its notes then say a page "did not come" (seen 25 Dec 2026).
+  const meta = asRecord(asRecord(output.data)?.meta);
+  const warnings = Array.isArray(meta?.warnings) ? meta.warnings.filter((w): w is string => typeof w === "string") : [];
+  const missing = warnings.find((w) => /did not come|without reddit's page/i.test(w));
+  const incomplete = meta?.partial === true ? "Monid marked the run partial." : missing ? `A page was missing: ${missing}` : null;
+  return { posts, comments, karma, incomplete };
 }

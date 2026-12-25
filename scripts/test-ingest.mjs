@@ -27,6 +27,14 @@ const profile = parseMonidRun({ status: "COMPLETED", output: { found: true, data
 assert.equal(profile.karma, 1000);
 assert.equal(parseMonidRun({ output: { data: { postKarma: 908, commentKarma: 92 } } }).karma, 1000);
 
+// The 25-row run from 25 Dec: Reddit timed out on page 2 and Monid only said so in its notes.
+const short = parseMonidRun({ status: "COMPLETED", output: { rows: [], data: { meta: { partial: false, warnings: [
+  "module: reddit-user: page 2 of u/Careful-Assistant481's profile_comments-more-posts in this call did not come; the next page starts there",
+] } } } });
+assert.match(short.incomplete, /did not come/);
+assert.equal(comments.incomplete, null);
+assert.equal(parseMonidRun({ status: "COMPLETED", output: { rows: [], data: { meta: { partial: true } } } }).incomplete, "Monid marked the run partial.");
+
 assert.throws(() => parseMonidRun({ status: "FAILED", output: {} }), /did not complete/);
 assert.throws(() => parseMonidRun("not json"), /not a Monid run/);
 console.log("ingest check: all cases passed");
