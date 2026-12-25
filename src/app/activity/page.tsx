@@ -30,7 +30,7 @@ async function Activity() {
           <CardTitle>Posts</CardTitle>
           <CardDescription>
             {posts.length === 0
-              ? "No posts are stored yet. They will appear here after Composio fetch is wired."
+              ? "No posts are stored yet. Sync the first page from the overview or Composio screen."
               : `${posts.length} stored posts`}
           </CardDescription>
         </CardHeader>
@@ -71,7 +71,7 @@ async function Activity() {
           <CardTitle>Comments</CardTitle>
           <CardDescription>
             {comments.length === 0
-              ? "No comments are stored yet. They will appear here after Composio fetch is wired."
+              ? "No comments are stored yet. Sync the first page from the overview or Composio screen."
               : `${comments.length} stored comments`}
           </CardDescription>
         </CardHeader>

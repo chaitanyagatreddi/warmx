@@ -1,0 +1,43 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+
+export function SyncButton({ enabled }: { enabled: boolean }) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function onSync() {
+    setPending(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/sync", { method: "POST" });
+      const body = (await response.json()) as {
+        error?: string;
+        postsStored?: number;
+        commentsStored?: number;
+      };
+      if (!response.ok) {
+        setMessage(body.error ?? "Sync failed.");
+        return;
+      }
+      setMessage(`Stored ${body.postsStored ?? 0} posts and ${body.commentsStored ?? 0} comments from the first page.`);
+      router.refresh();
+    } catch {
+      setMessage("Sync failed.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <Button type="button" onClick={onSync} disabled={!enabled || pending}>
+        {pending ? "Syncing first page…" : "Sync first page from Reddit"}
+      </Button>
+      {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
+    </div>
+  );
+}

@@ -1,0 +1,161 @@
+import { executeRedditTool, listActiveRedditAccounts } from "@/lib/composio";
+import { sql } from "@/lib/db";
+import { parseComments, parsePosts, parseProfile } from "@/lib/reddit-parse";
+import { getTrackedAccount } from "@/lib/warmx";
+
+export type SyncResult = {
+  postsStored: number;
+  commentsStored: number;
+  karma: number | null;
+  connectedAccountId: string;
+};
+
+export async function syncFirstPage(): Promise<SyncResult> {
+  const account = await getTrackedAccount();
+  const runId = `sync_${Date.now()}`;
+  await sql(
+    "insert into sync_runs (id, account_id, status) values ($1, $2, $3)",
+    [runId, account.id, "running"],
+  );
+
+  try {
+    const redditAccounts = await listActiveRedditAccounts();
+    if (redditAccounts.length === 0) {
+      throw new Error("No active Reddit connection was found in Composio.");
+    }
+    if (redditAccounts.length > 1) {
+      throw new Error("More than one active Reddit connection was found in Composio. WarmX will not guess which one to use.");
+    }
+    const connected = redditAccounts[0];
+    if (!connected.userId) {
+      throw new Error(
+        "Composio did not return the dashboard Reddit connection user ID. WarmX stopped instead of guessing.",
+      );
+    }
+
+    const [profilePayload, postsPayload, commentsPayload] = await Promise.all([
+      executeRedditTool("REDDIT_GET_REDDIT_USER_ABOUT", connected, { username: account.username }),
+      executeRedditTool("REDDIT_LIST_USER_ACTIVITY", connected, {
+        username: account.username,
+        activity_type: "submitted",
+        sort: "new",
+        limit: 100,
+      }),
+      executeRedditTool("REDDIT_LIST_USER_ACTIVITY", connected, {
+        username: account.username,
+        activity_type: "comments",
+        sort: "new",
+        limit: 100,
+      }),
+    ]);
+
+    const profile = parseProfile(profilePayload);
+    if (profile.username && profile.username.toLowerCase() !== account.username.toLowerCase()) {
+      throw new Error(`Connected Reddit profile is u/${profile.username}, not u/${account.username}.`);
+    }
+
+    const posts = parsePosts(postsPayload);
+    const comments = parseComments(commentsPayload);
+
+    for (const post of posts) {
+      await sql(
+        `insert into posts (reddit_id, account_id, subreddit, posted_at, title, permalink, score, comment_count)
+         values ($1, $2, $3, $4, $5, $6, $7, $8)
+         on conflict (reddit_id) do update set
+           subreddit = excluded.subreddit,
+           posted_at = excluded.posted_at,
+           title = excluded.title,
+           permalink = excluded.permalink,
+           score = excluded.score,
+           comment_count = excluded.comment_count,
+           captured_at = now()`,
+        [
+          post.redditId,
+          account.id,
+          post.subreddit,
+          post.postedAt,
+          post.title,
+          post.permalink,
+          post.score,
+          post.commentCount,
+        ],
+      );
+    }
+
+    for (const comment of comments) {
+      await sql(
+        `insert into comments (reddit_id, account_id, subreddit, commented_at, parent_post_id, parent_title, permalink, score, reply_count)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         on conflict (reddit_id) do update set
+           subreddit = excluded.subreddit,
+           commented_at = excluded.commented_at,
+           parent_post_id = excluded.parent_post_id,
+           parent_title = excluded.parent_title,
+           permalink = excluded.permalink,
+           score = excluded.score,
+           reply_count = excluded.reply_count,
+           captured_at = now()`,
+        [
+          comment.redditId,
+          account.id,
+          comment.subreddit,
+          comment.commentedAt,
+          comment.parentPostId,
+          comment.parentTitle,
+          comment.permalink,
+          comment.score,
+          comment.replyCount,
+        ],
+      );
+    }
+
+    const counts = await sql<{ posts: string; comments: string; score_total: string | null }>(
+      `select
+         (select count(*)::text from posts where account_id = $1) as posts,
+         (select count(*)::text from comments where account_id = $1) as comments,
+         (select coalesce(sum(score), 0)::text from posts where account_id = $1) as score_total`,
+      [account.id],
+    );
+    const snapshotDate = new Date().toISOString().slice(0, 10);
+    await sql(
+      `insert into daily_snapshots (id, account_id, snapshot_date, karma, post_count, comment_count, score_total)
+       values ($1, $2, $3, $4, $5, $6, $7)
+       on conflict (account_id, snapshot_date) do update set
+         karma = excluded.karma,
+         post_count = excluded.post_count,
+         comment_count = excluded.comment_count,
+         score_total = excluded.score_total,
+         captured_at = now()`,
+      [
+        `snap_${account.id}_${snapshotDate}`,
+        account.id,
+        snapshotDate,
+        profile.karma,
+        Number(counts[0]?.posts ?? 0),
+        Number(counts[0]?.comments ?? 0),
+        counts[0]?.score_total === null ? null : Number(counts[0]?.score_total ?? 0),
+      ],
+    );
+
+    await sql(
+      `update sync_runs
+       set finished_at = now(), status = $2, posts_stored = $3, comments_stored = $4
+       where id = $1`,
+      [runId, "ok", posts.length, comments.length],
+    );
+
+    return {
+      postsStored: posts.length,
+      commentsStored: comments.length,
+      karma: profile.karma,
+      connectedAccountId: connected.id,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Sync failed.";
+    await sql(
+      "update sync_runs set finished_at = now(), status = $2, error = $3 where id = $1",
+      [runId, "error", message],
+    );
+    throw error;
+  }
+}

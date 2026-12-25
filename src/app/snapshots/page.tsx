@@ -29,7 +29,7 @@ async function Snapshots() {
           <CardTitle>Snapshot history</CardTitle>
           <CardDescription>
             {snapshots.length === 0
-              ? "No daily snapshots yet. Capture starts after Composio fetch is wired."
+              ? "No daily snapshots yet. A snapshot is stored after a successful first-page sync."
               : `${snapshots.length} stored snapshots`}
           </CardDescription>
         </CardHeader>

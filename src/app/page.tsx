@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SyncButton } from "@/components/sync-button";
 import { getComposioStatus } from "@/lib/composio";
 import { getOverview } from "@/lib/warmx";
 
@@ -18,7 +19,7 @@ async function Overview() {
         <h1 className="text-2xl font-semibold tracking-tight">Warmup capture</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
           Milestone 1 stores the Reddit account, post and comment IDs, permalinks, timestamps, and
-          daily snapshots. Live Reddit fetch stays off until the new Composio account is ready.
+          daily snapshots. Sync stores the first page of posts and comments only.
         </p>
       </div>
 
@@ -49,8 +50,11 @@ async function Overview() {
               {composio.apiKeyConfigured ? "API key present" : "API key not set"}
             </Badge>
             <p className="text-sm text-muted-foreground">
-              Live fetch is off. Open the Composio page for the setup status.
+              {composio.liveFetchEnabled
+                ? "Live fetch can run. Sync stores the first page only."
+                : "Live fetch is off on this machine because COMPOSIO_API_KEY is not available here."}
             </p>
+            <SyncButton enabled={composio.liveFetchEnabled} />
           </CardContent>
         </Card>
       </div>
