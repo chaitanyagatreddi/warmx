@@ -25,7 +25,7 @@ async function teamKeys(team: string): Promise<Jwk[]> {
   return keys;
 }
 
-function b64url(part: string): Uint8Array {
+function b64url(part: string): Uint8Array<ArrayBuffer> {
   const b64 = part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=");
   return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 }
