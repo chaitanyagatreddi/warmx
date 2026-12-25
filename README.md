@@ -15,16 +15,30 @@ This repo currently contains Milestone 1: capture and storage.
 
 ## Run locally
 
-```bash
-npm install
-env -u DATABASE_URL npm run dev -- --hostname 127.0.0.1 --port 43147
+Needs a Postgres database (the WarmX Supabase project). Put the settings in `.dev.vars` (never committed):
+
+```
+DATABASE_URL=postgresql://...pooler.supabase.com:6543/postgres
+COMPOSIO_API_KEY=ak_...
 ```
 
-Open [http://127.0.0.1:43147](http://127.0.0.1:43147).
+```bash
+npm install
+npm run migrate   # creates the tables; use the session pooler address (port 5432) for this
+npm run dev
+```
 
-Local data is stored in `.pglite/`. App Secret values do not reach this preview, so live sync stays off here even after `COMPOSIO_API_KEY` is saved. The published app receives the bound secret and can run live sync.
+Locally you are signed in as `dev@localhost`. A deployed Worker without Cloudflare Access settings stays signed out.
 
-Published WarmX uses Grok Build sign-in. Local preview uses a simulated viewer named Dev Viewer.
+## Deploy (Cloudflare Workers)
+
+Secrets go to Cloudflare with `npx wrangler secret put NAME`: `DATABASE_URL`, `COMPOSIO_API_KEY`, `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`.
+
+```bash
+npm run deploy
+```
+
+Sign-in is Cloudflare Access in front of the Worker. WarmX checks the Access token on every page and API call.
 
 ## Composio
 

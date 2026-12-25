@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
-import { getIdentity } from "../../cursor/identity";
+import { viewerFrom } from "./access";
 
 export async function getViewer() {
-  return getIdentity(await headers());
+  return viewerFrom(await headers());
 }

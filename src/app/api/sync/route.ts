@@ -1,4 +1,4 @@
-import { requireIdentity } from "../../../../cursor/identity";
+import { requireViewer } from "@/lib/access";
 import { refuseCrossSiteWrite } from "@/lib/http";
 import { composioKeyBlockMessage, getComposioStatus } from "@/lib/composio";
 import { syncFirstPage } from "@/lib/sync";
@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   if (refused) {
     return refused;
   }
-  const identity = await requireIdentity(request);
+  const identity = await requireViewer(request);
   if (identity instanceof Response) {
     return identity;
   }
