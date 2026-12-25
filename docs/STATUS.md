@@ -28,6 +28,11 @@ Internal GoHook tool for now, not for clients. All work is on the `cloudflare` b
 
 Chosen: Crawl4AI via Monid, with retries. Karma from Monid's free Reddit profile tool (not tested yet). Not built yet; Make is being checked first.
 
+## Make (started 25 Dec)
+
+- **Milestone 1 done:** Make scenario "New scenario" (HTTP, Make a request) calls Monid `/v1/run` with Crawl4AI `/reddit/user` and got the 40 comments. Connection "WarmX Monid" holds a Monid key made only for Make; the API key box must read `Bearer monid_live_...`.
+- **Milestone 2 code:** `POST /api/ingest?username=<name>` takes a Monid run response as the body, with header `x-warmx-key` = secret `MAKE_INGEST_KEY` (24+ characters). It stores posts, comments and karma with the same code the Sync button uses. When Cloudflare Access is turned on later, this one path must be left outside Access, or Make gets blocked.
+
 ## Next
 
 1. Switch the Reddit source, using a separate Monid key for WarmX.
