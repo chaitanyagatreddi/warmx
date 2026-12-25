@@ -244,7 +244,13 @@ export type AccountReport = {
   subreddits: { name: string; count: number }[];
   items: ActivityItem[];
   lastFetched: string | null;
+  activeDays: number;
+  removed: number;
+  top: ActivityItem | null;
+  karmaSeries: { date: string; karma: number }[];
 };
+
+const REMOVED = /\[\s*(removed|deleted)|removed by (moderator|reddit)/i;
 
 export async function getAccountReport(accountId: string, days = 7): Promise<AccountReport | null> {
   const account = await getAccountById(accountId);
@@ -287,5 +293,12 @@ export async function getAccountReport(accountId: string, days = 7): Promise<Acc
     subreddits: [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
     items,
     lastFetched: sync[0]?.finished_at ?? null,
+    activeDays: new Set(items.map((i) => i.at.slice(0, 10))).size,
+    removed: items.filter((i) => REMOVED.test(i.title)).length,
+    top: items.reduce<ActivityItem | null>((best, i) => ((i.score ?? 0) > (best?.score ?? -Infinity) ? i : best), null),
+    karmaSeries: snaps
+      .filter((s) => s.snapshot_date > cutoff && s.karma !== null)
+      .map((s) => ({ date: s.snapshot_date, karma: s.karma as number }))
+      .reverse(),
   };
 }

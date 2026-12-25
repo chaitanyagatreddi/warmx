@@ -1,33 +1,59 @@
-import Link from "next/link";
+"use client";
 
-const links = [
-  { href: "/", label: "Home" },
-  { href: "/activity", label: "Stored activity" },
-  { href: "/snapshots", label: "Daily snapshots" },
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const icon = (d: string) => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d={d} />
+  </svg>
+);
+
+const sections = [
+  { label: "Track", links: [{ href: "/", label: "Home", d: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" }] },
+  {
+    label: "Data",
+    links: [
+      { href: "/activity", label: "Stored activity", d: "M4 6h16M4 12h16M4 18h10" },
+      { href: "/snapshots", label: "Daily snapshots", d: "M3 3v18h18M7 15l4-4 3 3 5-6" },
+    ],
+  },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
   return (
-    <div className="min-h-full bg-[#ffffff] text-[#1f1f1f] print:bg-white print:text-black">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-[#f0f4f9] focus:px-3 focus:py-2 focus:text-sm">
+    <div className="flex min-h-full flex-col bg-[#0b0b0b] text-white md:flex-row print:block print:bg-white print:text-black">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-[#141414] focus:px-3 focus:py-2 focus:text-sm">
         Skip to content
       </a>
-      <header className="border-b border-[#e3e3e3] bg-[#ffffff] print:hidden">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <Link href="/" className="flex items-center gap-2 text-lg font-bold">
-            <span aria-hidden="true" className="size-7 rounded-full bg-[#0b57d0]" />
-            WarmX
-          </Link>
-          <nav className="flex flex-wrap gap-1">
-            {links.map((link) => (
-              <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center rounded-full px-4 text-sm text-[#444746] hover:bg-[#e9eef6] hover:text-[#1f1f1f]">
-                {link.label}
-              </Link>
-            ))}
-          </nav>
+      <nav aria-label="Main" className="flex shrink-0 flex-col gap-5 border-b border-[#262626] px-4 py-5 md:sticky md:top-0 md:h-screen md:w-56 md:border-r md:border-b-0 print:hidden">
+        <Link href="/" className="flex flex-col px-2">
+          <span className="text-xl font-bold tracking-tight">warm<span className="text-[#ff4500]">/</span>x</span>
+          <span className="text-xs text-[#a3a3a3]">Reddit warmup tracker</span>
+        </Link>
+        <div className="flex flex-wrap gap-4 md:flex-col">
+          {sections.map((s) => (
+            <div key={s.label} className="flex flex-col gap-0.5">
+              <span className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-widest text-[#737373]">{s.label}</span>
+              {s.links.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  aria-current={path === l.href ? "page" : undefined}
+                  className={`flex min-h-10 items-center gap-2.5 rounded-lg px-2 text-sm ${
+                    path === l.href ? "bg-[#1f1f1f] font-semibold text-white" : "text-[#a3a3a3] hover:text-white"
+                  }`}
+                >
+                  {icon(l.d)}
+                  {l.label}
+                </Link>
+              ))}
+            </div>
+          ))}
         </div>
-      </header>
-      <main id="main" className="mx-auto w-full max-w-6xl px-4 py-8">{children}</main>
+      </nav>
+      <main id="main" className="mx-auto w-full max-w-6xl min-w-0 px-4 py-8 md:px-10">{children}</main>
     </div>
   );
 }

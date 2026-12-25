@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { Roboto, Roboto_Mono } from "next/font/google";
+import { Inter, Roboto_Mono } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
 import "./globals.css";
 
-const roboto = Roboto({
+const inter = Inter({
   variable: "--font-roboto",
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
 });
 
 const robotoMono = Roboto_Mono({
@@ -21,8 +20,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${roboto.variable} ${robotoMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans bg-[#ffffff] print:bg-white">
+    <html lang="en" className={`dark ${inter.variable} ${robotoMono.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col font-sans bg-[#0b0b0b] print:bg-white">
         <AppShell>{children}</AppShell>
       </body>
     </html>

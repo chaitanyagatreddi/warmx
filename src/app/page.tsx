@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AddAccount, DeleteAccount } from "@/components/account-actions";
+import { pill } from "@/components/chip";
 import { ReportView, ago } from "@/components/report-view";
 import { SignedOut } from "@/components/signed-out";
 import { getViewer } from "@/lib/viewer";
@@ -23,14 +24,14 @@ async function Home({ searchParams }: { searchParams: Promise<{ account?: string
 
   return (
     <div className="flex flex-col gap-6">
-      <p role="status" className="rounded-xl border border-[#d3e3fd] bg-[#e8f0fe] px-4 py-3 text-sm text-[#1f1f1f]">
-        Data last fetched {ago(report?.lastFetched ?? null)}. To refresh, run{" "}
-        <a href={MAKE_URL} className="font-semibold text-[#0842a0] underline-offset-4 hover:underline">WarmX sync in Make</a>.
+      <p role="status" className="rounded-xl border border-[#ff450066] bg-[#ff450029] px-4 py-3 text-sm text-[#f1f2f4]">
+        {report?.lastFetched ? `Data last fetched ${ago(report.lastFetched)}.` : "No data fetched yet."} To refresh, run{" "}
+        <a href={MAKE_URL} className="font-semibold text-[#f1f2f4] underline underline-offset-4">WarmX sync in Make</a>.
       </p>
 
       <header className="flex flex-col gap-1">
-        <h1 className="text-[32px] font-normal tracking-tight">Reddit warmup</h1>
-        <p className="text-[15px] text-[#444746]">Pick an account, check the preview, then generate its report.</p>
+        <h1 className="text-[32px] font-bold tracking-tight">Reddit warmup</h1>
+        <p className="text-[15px] text-[#a3a3a3]">Pick an account, check the preview, then generate its report.</p>
       </header>
 
       <nav aria-label="Accounts" className="flex flex-wrap items-center gap-2">
@@ -39,14 +40,14 @@ async function Home({ searchParams }: { searchParams: Promise<{ account?: string
             key={a.id}
             href={`/?account=${a.id}&days=${days}`}
             aria-current={a.id === selected?.id ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium ${
-              a.id === selected?.id ? "border-[#0b57d0] bg-[#d3e3fd] text-[#1f1f1f]" : "border-[#dde3ea] text-[#444746] hover:text-[#1f1f1f]"
+            className={`inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-medium ${
+              a.id === selected?.id ? "border-[#ff4500] bg-[#1f1f1f] text-[#f1f2f4]" : "border-[#262626] text-[#a3a3a3] hover:text-[#f1f2f4]"
             }`}
           >
             u/{a.username}
           </Link>
         ))}
-        <span className="text-[13px] text-[#444746]">{accounts.length} of {MAX_ACCOUNTS}</span>
+        <span className="text-[13px] text-[#a3a3a3]">{accounts.length} of {MAX_ACCOUNTS}</span>
       </nav>
 
       <AddAccount full={accounts.length >= MAX_ACCOUNTS} />
@@ -62,7 +63,7 @@ async function Home({ searchParams }: { searchParams: Promise<{ account?: string
                     key={d}
                     href={`/?account=${report.account.id}&days=${d}`}
                     aria-current={d === days ? "page" : undefined}
-                    className={`inline-flex min-h-11 items-center rounded-full px-4 ${d === days ? "bg-[#e9eef6] text-[#1f1f1f]" : "text-[#444746]"}`}
+                    className={`inline-flex min-h-11 items-center rounded-lg px-3 ${d === days ? "bg-[#1f1f1f] text-[#f1f2f4]" : "text-[#a3a3a3]"}`}
                   >
                     Last {d} days
                   </Link>
@@ -73,7 +74,7 @@ async function Home({ searchParams }: { searchParams: Promise<{ account?: string
               <DeleteAccount id={report.account.id} username={report.account.username} />
               <Link
                 href={`/report?account=${report.account.id}&days=${days}`}
-                className="inline-flex min-h-11 items-center rounded-full bg-[#0b57d0] px-5 font-semibold text-white hover:bg-[#0842a0]"
+                className={pill}
               >
                 Generate report
               </Link>
@@ -82,7 +83,7 @@ async function Home({ searchParams }: { searchParams: Promise<{ account?: string
           <ReportView report={report} limit={6} />
         </>
       ) : (
-        <p className="text-[#444746]">No accounts yet. Paste a Reddit profile above.</p>
+        <p className="text-[#a3a3a3]">No accounts yet. Paste a Reddit profile above.</p>
       )}
     </div>
   );
@@ -90,7 +91,7 @@ async function Home({ searchParams }: { searchParams: Promise<{ account?: string
 
 export default function Page(props: { searchParams: Promise<{ account?: string; days?: string }> }) {
   return (
-    <Suspense fallback={<p className="text-[#444746]">Loading…</p>}>
+    <Suspense fallback={<p className="text-[#a3a3a3]">Loading…</p>}>
       <Home {...props} />
     </Suspense>
   );

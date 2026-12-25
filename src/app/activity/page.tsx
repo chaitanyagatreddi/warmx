@@ -1,145 +1,123 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Chip, RedditIcon, Tag } from "@/components/chip";
 import { SignedOut } from "@/components/signed-out";
 import { safeHttpUrl } from "@/lib/http";
 import { getViewer } from "@/lib/viewer";
 import { listComments, listPosts } from "@/lib/warmx";
 
-async function Activity() {
+type Params = { type?: string; account?: string; sub?: string; q?: string };
+
+const REMOVED = /\[\s*(removed|deleted)|removed by (moderator|reddit)/i;
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+async function Activity({ searchParams }: { searchParams: Promise<Params> }) {
   await connection();
   const viewer = await getViewer();
   if (!viewer.verified) {
     return <SignedOut />;
   }
+  const p = await searchParams;
   const [posts, comments] = await Promise.all([listPosts(), listComments()]);
+  const all = [
+    ...posts.map((x) => ({ kind: "Post", id: x.reddit_id, user: x.username, sub: x.subreddit, at: x.posted_at, title: x.title, link: x.permalink, score: x.score })),
+    ...comments.map((x) => ({ kind: "Comment", id: x.reddit_id, user: x.username, sub: x.subreddit, at: x.commented_at, title: x.parent_title ?? "Comment", link: x.permalink, score: x.score })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+
+  const users = [...new Set(all.map((i) => i.user))];
+  const subCounts = new Map<string, number>();
+  for (const i of all) subCounts.set(i.sub, (subCounts.get(i.sub) ?? 0) + 1);
+  const subs = [...subCounts].sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+  const items = all.filter(
+    (i) =>
+      (!p.type || i.kind.toLowerCase() === p.type) &&
+      (!p.account || i.user === p.account) &&
+      (!p.sub || i.sub === p.sub) &&
+      (!p.q || i.title.toLowerCase().includes(p.q.toLowerCase())),
+  );
+  const href = (change: Params) => {
+    const q = new URLSearchParams(Object.entries({ ...p, ...change }).filter(([, v]) => v) as [string, string][]);
+    return q.size ? `/activity?${q}` : "/activity";
+  };
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h1 className="text-[1.75rem] font-normal tracking-tight text-foreground">Stored activity</h1>
-        <p className="max-w-2xl text-base text-muted-foreground">
-          WarmX keeps Reddit IDs, permalinks, and timestamps. Removed or deleted items stay out of
-          scope.
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-[32px] font-bold tracking-tight">Stored activity</h1>
+        <p className="text-[15px] text-[#a3a3a3]">
+          {posts.length} posts and {comments.length} comments saved by WarmX. Removed or deleted items are kept and marked.
         </p>
+      </header>
+
+      <div className="flex flex-col gap-3">
+        <form action="/activity" className="max-w-md">
+          {Object.entries(p).filter(([k, v]) => k !== "q" && v).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
+          <label htmlFor="q" className="sr-only">Search titles</label>
+          <input
+            id="q"
+            name="q"
+            type="search"
+            defaultValue={p.q}
+            placeholder="Search titles"
+            className="min-h-11 w-full rounded-lg border border-[#262626] bg-[#141414] px-4 text-[15px] text-white placeholder:text-[#737373] focus:border-[#ff4500] focus:outline-none"
+          />
+        </form>
+        <div className="flex flex-wrap gap-2">
+          <Chip href={href({ type: undefined })} active={!p.type}>All {all.length}</Chip>
+          <Chip href={href({ type: "post" })} active={p.type === "post"}>Posts {posts.length}</Chip>
+          <Chip href={href({ type: "comment" })} active={p.type === "comment"}>Comments {comments.length}</Chip>
+          {users.length > 1
+            ? users.map((u) => (
+                <Chip key={u} href={href({ account: p.account === u ? undefined : u })} active={p.account === u}>u/{u}</Chip>
+              ))
+            : null}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {subs.map(([s, n]) => (
+            <Chip key={s} href={href({ sub: p.sub === s ? undefined : s })} active={p.sub === s}>r/{s} <span className="text-[#737373]">{n}</span></Chip>
+          ))}
+        </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Posts</CardTitle>
-          <CardDescription>
-            {posts.length === 0
-              ? "No posts are stored yet. WarmX has not synced Reddit activity."
-              : `${posts.length} stored posts`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {posts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">The posts table is empty.</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Account</TableHead>
-                  <TableHead>ID</TableHead>
-                  <TableHead>Subreddit</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Posted</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {posts.map((post) => {
-                  const permalink = safeHttpUrl(post.permalink);
-                  return (
-                  <TableRow key={post.reddit_id}>
-                    <TableCell>u/{post.username}</TableCell>
-                    <TableCell className="font-mono text-xs">{post.reddit_id}</TableCell>
-                    <TableCell>r/{post.subreddit}</TableCell>
-                    <TableCell>
-                      {permalink ? (
-                        <a href={permalink} className="underline-offset-4 hover:underline">
-                          {post.title}
-                        </a>
-                      ) : (
-                        post.title
-                      )}
-                    </TableCell>
-                    <TableCell>{post.posted_at}</TableCell>
-                  </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Comments</CardTitle>
-          <CardDescription>
-            {comments.length === 0
-              ? "No comments are stored yet. WarmX has not synced Reddit activity."
-              : `${comments.length} stored comments`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {comments.length === 0 ? (
-            <p className="text-sm text-muted-foreground">The comments table is empty.</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Account</TableHead>
-                  <TableHead>ID</TableHead>
-                  <TableHead>Subreddit</TableHead>
-                  <TableHead>Parent post</TableHead>
-                  <TableHead>Commented</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {comments.map((comment) => {
-                  const permalink = safeHttpUrl(comment.permalink);
-                  const label = comment.parent_title ?? comment.parent_post_id ?? "Parent post";
-                  return (
-                  <TableRow key={comment.reddit_id}>
-                    <TableCell>u/{comment.username}</TableCell>
-                    <TableCell className="font-mono text-xs">{comment.reddit_id}</TableCell>
-                    <TableCell>r/{comment.subreddit}</TableCell>
-                    <TableCell>
-                      {permalink ? (
-                        <a href={permalink} className="underline-offset-4 hover:underline">
-                          {label}
-                        </a>
-                      ) : (
-                        label
-                      )}
-                    </TableCell>
-                    <TableCell>{comment.commented_at}</TableCell>
-                  </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+      <section aria-label="Activity" className="rounded-xl border border-[#262626] bg-[#141414]">
+        {items.length === 0 ? <p className="p-6 text-sm text-[#a3a3a3]">Nothing matches these filters.</p> : null}
+        {items.map((i) => {
+          const link = safeHttpUrl(i.link);
+          return (
+            <article key={i.id} className="flex items-center gap-4 border-b border-[#262626] px-5 py-4 last:border-b-0">
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+              {link ? (
+                <a href={link} className="font-medium text-white hover:text-[#ff6a33]">{i.title}</a>
+              ) : (
+                <span className="font-medium">{i.title}</span>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <Tag tone={i.kind === "Post" ? "orange" : undefined}>{i.kind}</Tag>
+                <Tag>r/{i.sub}</Tag>
+                <Tag>{i.score ?? 0} {i.score === 1 ? "upvote" : "upvotes"}</Tag>
+                {REMOVED.test(i.title) ? <Tag tone="orange">Removed thread</Tag> : null}
+                <span className="text-xs text-[#737373]">{day(i.at)}{users.length > 1 ? ` · u/${i.user}` : ""}</span>
+              </div>
+              </div>
+              {link ? (
+                <a href={link} className="hidden min-h-9 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-xs font-semibold text-black hover:bg-[#e5e5e5] sm:inline-flex">
+                  <RedditIcon />
+                  Open on Reddit
+                </a>
+              ) : null}
+            </article>
+          );
+        })}
+      </section>
     </div>
   );
 }
 
-export default function ActivityPage() {
+export default function ActivityPage(props: { searchParams: Promise<Params> }) {
   return (
-    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading stored activity…</p>}>
-      <Activity />
+    <Suspense fallback={<p className="text-sm text-[#a3a3a3]">Loading stored activity…</p>}>
+      <Activity {...props} />
     </Suspense>
   );
 }
