@@ -12,6 +12,15 @@ export type SyncResult = {
 
 export async function syncFirstPage(): Promise<SyncResult> {
   const account = await getTrackedAccount();
+  const running = await sql<{ id: string }>(
+    `select id from sync_runs
+     where account_id = $1 and status = 'running' and started_at > now() - interval '10 minutes'
+     limit 1`,
+    [account.id],
+  );
+  if (running.length > 0) {
+    throw new Error("A Reddit sync is already running.");
+  }
   const runId = `sync_${Date.now()}`;
   await sql(
     "insert into sync_runs (id, account_id, status) values ($1, $2, $3)",

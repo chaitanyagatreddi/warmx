@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { safeHttpUrl } from "@/lib/http";
 import { listComments, listPosts } from "@/lib/warmx";
 
 async function Activity() {
@@ -48,18 +49,25 @@ async function Activity() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {posts.map((post) => (
+                {posts.map((post) => {
+                  const permalink = safeHttpUrl(post.permalink);
+                  return (
                   <TableRow key={post.reddit_id}>
                     <TableCell className="font-mono text-xs">{post.reddit_id}</TableCell>
                     <TableCell>r/{post.subreddit}</TableCell>
                     <TableCell>
-                      <a href={post.permalink} className="underline-offset-4 hover:underline">
-                        {post.title}
-                      </a>
+                      {permalink ? (
+                        <a href={permalink} className="underline-offset-4 hover:underline">
+                          {post.title}
+                        </a>
+                      ) : (
+                        post.title
+                      )}
                     </TableCell>
                     <TableCell>{post.posted_at}</TableCell>
                   </TableRow>
-                ))}
+                  );
+                })}
               </TableBody>
             </Table>
           )}
@@ -89,18 +97,26 @@ async function Activity() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {comments.map((comment) => (
+                {comments.map((comment) => {
+                  const permalink = safeHttpUrl(comment.permalink);
+                  const label = comment.parent_title ?? comment.parent_post_id ?? "Parent post";
+                  return (
                   <TableRow key={comment.reddit_id}>
                     <TableCell className="font-mono text-xs">{comment.reddit_id}</TableCell>
                     <TableCell>r/{comment.subreddit}</TableCell>
                     <TableCell>
-                      <a href={comment.permalink} className="underline-offset-4 hover:underline">
-                        {comment.parent_title ?? comment.parent_post_id ?? "Parent post"}
-                      </a>
+                      {permalink ? (
+                        <a href={permalink} className="underline-offset-4 hover:underline">
+                          {label}
+                        </a>
+                      ) : (
+                        label
+                      )}
                     </TableCell>
                     <TableCell>{comment.commented_at}</TableCell>
                   </TableRow>
-                ))}
+                  );
+                })}
               </TableBody>
             </Table>
           )}

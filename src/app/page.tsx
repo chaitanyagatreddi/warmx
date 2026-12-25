@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SyncButton } from "@/components/sync-button";
 import { getComposioStatus } from "@/lib/composio";
+import { safeHttpUrl } from "@/lib/http";
 import { getOverview } from "@/lib/warmx";
 
 async function Overview() {
@@ -12,6 +13,7 @@ async function Overview() {
     getOverview(),
     Promise.resolve(getComposioStatus()),
   ]);
+  const profileUrl = safeHttpUrl(account.profile_url);
 
   return (
     <div className="space-y-6">
@@ -31,12 +33,16 @@ async function Overview() {
           </CardHeader>
           <CardContent className="space-y-2">
             <p className="font-medium">u/{account.username}</p>
-            <a
-              href={account.profile_url}
-              className="text-sm text-muted-foreground underline-offset-4 hover:underline"
-            >
-              {account.profile_url}
-            </a>
+            {profileUrl ? (
+              <a
+                href={profileUrl}
+                className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+              >
+                {account.profile_url}
+              </a>
+            ) : (
+              <p className="text-sm text-muted-foreground">{account.profile_url}</p>
+            )}
           </CardContent>
         </Card>
 
