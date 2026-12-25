@@ -91,3 +91,24 @@ export function PrintButton() {
     </button>
   );
 }
+
+export function FetchNow() {
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  async function onClick() {
+    setPending(true);
+    setMessage(null);
+    const res = await fetch("/api/fetch-now", { method: "POST" }).catch(() => null);
+    const body = res ? ((await res.json().catch(() => ({}))) as { error?: string }) : {};
+    setPending(false);
+    setMessage(res?.ok ? "Fetching. Reload in about a minute." : (body.error ?? "Could not start the fetch."));
+  }
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <button type="button" onClick={onClick} disabled={pending} className="min-h-9 rounded-full bg-white px-4 text-sm font-semibold text-black hover:bg-[#e5e5e5] disabled:opacity-50">
+        {pending ? "Starting..." : "Fetch now"}
+      </button>
+      {message ? <span aria-live="polite">{message}</span> : null}
+    </span>
+  );
+}

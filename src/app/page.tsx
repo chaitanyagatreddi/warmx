@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { AddAccount, DeleteAccount } from "@/components/account-actions";
+import { AddAccount, DeleteAccount, FetchNow } from "@/components/account-actions";
 import { pill } from "@/components/chip";
 import { ReportView, ago } from "@/components/report-view";
 import { SignedOut } from "@/components/signed-out";
@@ -24,10 +24,13 @@ async function Home({ searchParams }: { searchParams: Promise<{ account?: string
 
   return (
     <div className="flex flex-col gap-6">
-      <p role="status" className="rounded-xl border border-[#ff450066] bg-[#ff450029] px-4 py-3 text-sm text-[#f1f2f4]">
-        {report?.lastFetched ? `Data last fetched ${ago(report.lastFetched)}.` : "No data fetched yet."} To refresh, run{" "}
-        <a href={MAKE_URL} className="font-semibold text-[#f1f2f4] underline underline-offset-4">WarmX sync in Make</a>.
-      </p>
+      <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ff450066] bg-[#ff450029] px-4 py-3 text-sm text-[#f1f2f4]">
+        <span>
+          {report?.lastFetched ? `Data last fetched ${ago(report.lastFetched)}.` : "No data fetched yet."} Backup:{" "}
+          <a href={MAKE_URL} className="font-semibold text-[#f1f2f4] underline underline-offset-4">WarmX sync in Make</a>.
+        </span>
+        <FetchNow />
+      </div>
 
       <header className="flex flex-col gap-1">
         <h1 className="text-[32px] font-bold tracking-tight">Reddit warmup</h1>
