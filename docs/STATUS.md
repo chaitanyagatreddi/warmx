@@ -33,6 +33,9 @@ Chosen: Crawl4AI via Monid, with retries. Karma from Monid's free Reddit profile
 - **Milestone 1 done:** Make scenario "New scenario" (HTTP, Make a request) calls Monid `/v1/run` with Crawl4AI `/reddit/user` and got the 40 comments. Connection "WarmX Monid" holds a Monid key made only for Make; the API key box must read `Bearer monid_live_...`.
 - **Milestone 2 code:** `POST /api/ingest?username=<name>` takes a Monid run response as the body, with header `x-warmx-key` = secret `MAKE_INGEST_KEY` (24+ characters). It stores posts, comments and karma with the same code the Sync button uses. When Cloudflare Access is turned on later, this one path must be left outside Access, or Make gets blocked.
 
+- **Milestone 3 (25 Dec, 4 PM):** new Make scenario (id 9408110, still named "New scenario") runs on demand only: HTTP GET account list -> Iterator -> Monid Crawl4AI kind "both" (posts + comments in one call) -> POST to /api/ingest?username={{2.Value}}. Tested green. Ingest now saves posts and comments in one query each (Workers Free allows 50 subrequests per request; 47 rows used to break it).
+- **Left in milestone 3:** karma step (AnyAPI /reddit.profile via Monid, then send to ingest), Retry error handler on the Monid steps, rename scenario to "WarmX sync", swap the ingest key.
+
 ## Next
 
 1. Switch the Reddit source, using a separate Monid key for WarmX.
