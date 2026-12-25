@@ -1,7 +1,5 @@
 import { requireViewer } from "@/lib/access";
-import { getComposioStatus, RedditBusyError } from "@/lib/composio";
 import { refuseCrossSiteWrite } from "@/lib/http";
-import { syncFirstPage } from "@/lib/sync";
 import { addAccount, deleteAccount } from "@/lib/warmx";
 
 export async function POST(request: Request) {
@@ -28,26 +26,7 @@ export async function POST(request: Request) {
 
   try {
     const account = await addAccount(profileUrl);
-    if (!getComposioStatus().liveFetchEnabled) {
-      return Response.json({ account, synced: false });
-    }
-    try {
-      const sync = await syncFirstPage(account.id);
-      return Response.json({
-        account,
-        synced: true,
-        postsStored: sync.postsStored,
-        commentsStored: sync.commentsStored,
-      });
-    } catch (error) {
-      const syncError =
-        error instanceof RedditBusyError
-          ? "Reddit is busy right now. Click Sync on this account and WarmX will keep trying."
-          : error instanceof Error
-            ? error.message
-            : "Sync failed.";
-      return Response.json({ account, synced: false, syncError });
-    }
+    return Response.json({ account });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not add the account.";
     const status = message.includes("already tracked") || message.includes("can track") ? 409 : 400;

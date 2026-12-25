@@ -10,12 +10,6 @@ export type Account = {
   created_at: string;
 };
 
-export type AccountOverview = Account & {
-  postCount: number;
-  commentCount: number;
-  snapshotCount: number;
-};
-
 export type PostRow = {
   reddit_id: string;
   username: string;
@@ -48,15 +42,6 @@ export type SnapshotRow = {
   comment_count: number;
   score_total: number | null;
   captured_at: string;
-};
-
-export type SyncRunRow = {
-  account_id: string;
-  status: string;
-  error: string | null;
-  finished_at: string | null;
-  posts_stored: number;
-  comments_stored: number;
 };
 
 export function normalizeRedditUsername(input: string): string | null {
@@ -99,18 +84,6 @@ export async function getAccountById(accountId: string): Promise<Account | null>
   return rows[0] ?? null;
 }
 
-export async function getTrackedAccount(): Promise<Account> {
-  const rows = await sql<Account>(
-    "select id, username, profile_url, created_at::text from accounts where username = $1",
-    ["Careful-Assistant481"],
-  );
-  const account = rows[0];
-  if (!account) {
-    throw new Error("Tracked Reddit account is missing from storage.");
-  }
-  return account;
-}
-
 export async function addAccount(usernameInput: string): Promise<Account> {
   const username = normalizeRedditUsername(usernameInput);
   if (!username) {
@@ -143,45 +116,6 @@ export async function addAccount(usernameInput: string): Promise<Account> {
     throw new Error("The account was saved, but WarmX could not read it back.");
   }
   return created;
-}
-
-export async function getLatestSyncRuns(): Promise<Record<string, SyncRunRow>> {
-  const rows = await sql<SyncRunRow>(
-    `select distinct on (account_id)
-       account_id, status, error, finished_at::text, posts_stored, comments_stored
-     from sync_runs
-     order by account_id, started_at desc`,
-  );
-  return Object.fromEntries(rows.map((row) => [row.account_id, row]));
-}
-
-export async function getOverview() {
-  const accounts = await listAccounts();
-  const overviews: AccountOverview[] = [];
-  for (const account of accounts) {
-    const [posts, comments, snapshots] = await Promise.all([
-      sql<{ count: string }>("select count(*)::text as count from posts where account_id = $1", [account.id]),
-      sql<{ count: string }>("select count(*)::text as count from comments where account_id = $1", [account.id]),
-      sql<{ count: string }>("select count(*)::text as count from daily_snapshots where account_id = $1", [
-        account.id,
-      ]),
-    ]);
-    overviews.push({
-      ...account,
-      postCount: Number(posts[0]?.count ?? 0),
-      commentCount: Number(comments[0]?.count ?? 0),
-      snapshotCount: Number(snapshots[0]?.count ?? 0),
-    });
-  }
-
-  return {
-    accounts: overviews,
-    accountCount: overviews.length,
-    remainingSlots: Math.max(0, MAX_ACCOUNTS - overviews.length),
-    postCount: overviews.reduce((sum, account) => sum + account.postCount, 0),
-    commentCount: overviews.reduce((sum, account) => sum + account.commentCount, 0),
-    snapshotCount: overviews.reduce((sum, account) => sum + account.snapshotCount, 0),
-  };
 }
 
 export async function listPosts(): Promise<PostRow[]> {

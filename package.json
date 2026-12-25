@@ -6,17 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "migrate": "node scripts/migrate.mjs",
-    "test": "node --experimental-strip-types scripts/test-access.mjs && node --experimental-strip-types scripts/test-busy.mjs && node --experimental-strip-types scripts/test-ingest.mjs",
+    "test": "node --experimental-strip-types scripts/test-access.mjs && node --experimental-strip-types scripts/test-ingest.mjs",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "lint": "eslint"
   },
   "dependencies": {
-    "@base-ui/react": "^1.10.0",
     "@opennextjs/cloudflare": "^1.21.2",
-    "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
-    "lucide-react": "^1.96.0",
     "next": "16.5.3",
     "pg": "^8.23.1",
     "react": "19.3.1",

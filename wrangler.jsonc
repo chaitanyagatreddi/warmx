@@ -9,5 +9,5 @@
   // Hyperdrive config "warmx-db", pointing at the WarmX Supabase session pooler (port 5432).
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "10e555f825034d1ea2405f05f0224093" }],
   // Secrets, set with `npx wrangler secret put <NAME>`, never in this file:
-  //   DATABASE_URL (local only now), COMPOSIO_API_KEY, MAKE_INGEST_KEY, CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD
+  //   DATABASE_URL (local only now), MAKE_INGEST_KEY, CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD
 }
