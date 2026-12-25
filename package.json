@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
+    "@opennextjs/cloudflare": "^1.21.2",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.96.0",
@@ -32,6 +33,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.177.0"
   }
 }
