@@ -1,7 +1,7 @@
 import { executeRedditTool, listActiveRedditAccounts } from "@/lib/composio";
 import { sql } from "@/lib/db";
 import { parseComments, parsePosts, parseProfile } from "@/lib/reddit-parse";
-import { getTrackedAccount } from "@/lib/warmx";
+import { getAccountById } from "@/lib/warmx";
 
 export type SyncResult = {
   postsStored: number;
@@ -10,8 +10,11 @@ export type SyncResult = {
   connectedAccountId: string;
 };
 
-export async function syncFirstPage(): Promise<SyncResult> {
-  const account = await getTrackedAccount();
+export async function syncFirstPage(accountId: string): Promise<SyncResult> {
+  const account = await getAccountById(accountId);
+  if (!account) {
+    throw new Error("That Reddit account is not tracked.");
+  }
   const running = await sql<{ id: string }>(
     `select id from sync_runs
      where account_id = $1 and status = 'running' and started_at > now() - interval '10 minutes'
@@ -60,7 +63,7 @@ export async function syncFirstPage(): Promise<SyncResult> {
 
     const profile = parseProfile(profilePayload);
     if (profile.username && profile.username.toLowerCase() !== account.username.toLowerCase()) {
-      throw new Error(`Connected Reddit profile is u/${profile.username}, not u/${account.username}.`);
+      throw new Error(`Reddit returned u/${profile.username} for the requested account u/${account.username}.`);
     }
 
     const posts = parsePosts(postsPayload);

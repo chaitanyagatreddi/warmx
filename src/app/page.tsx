@@ -1,69 +1,99 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { AddAccountForm } from "@/components/add-account-form";
+import { SignedOut } from "@/components/signed-out";
+import { SyncButton } from "@/components/sync-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { SyncButton } from "@/components/sync-button";
 import { getComposioStatus } from "@/lib/composio";
 import { safeHttpUrl } from "@/lib/http";
+import { getViewer } from "@/lib/viewer";
 import { getOverview } from "@/lib/warmx";
 
 async function Overview() {
   await connection();
-  const [{ account, postCount, commentCount, snapshotCount }, composio] = await Promise.all([
-    getOverview(),
-    Promise.resolve(getComposioStatus()),
-  ]);
-  const profileUrl = safeHttpUrl(account.profile_url);
+  const viewer = await getViewer();
+  if (!viewer.verified) {
+    return <SignedOut />;
+  }
+  const [{ accounts, accountCount, remainingSlots, postCount, commentCount, snapshotCount }, composio] =
+    await Promise.all([getOverview(), Promise.resolve(getComposioStatus())]);
 
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Warmup capture</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Milestone 1 stores the Reddit account, post and comment IDs, permalinks, timestamps, and
-          daily snapshots. Sync stores the first page of posts and comments only.
+        <h1 className="text-[1.75rem] font-normal tracking-tight text-foreground">Warmup capture</h1>
+        <p className="max-w-2xl text-base text-muted-foreground">
+          WarmX can track up to 5 Reddit accounts for now. It stores post and comment IDs, permalinks,
+          timestamps, and daily snapshots. Sync stores the first page of posts and comments only.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Tracked account</CardTitle>
-            <CardDescription>First warmup account for this local build.</CardDescription>
+            <CardTitle>Tracked accounts</CardTitle>
+            <CardDescription>
+              {accountCount} of 5 accounts. The first account is u/Careful-Assistant481.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <p className="font-medium">u/{account.username}</p>
-            {profileUrl ? (
-              <a
-                href={profileUrl}
-                className="text-sm text-muted-foreground underline-offset-4 hover:underline"
-              >
-                {account.profile_url}
-              </a>
-            ) : (
-              <p className="text-sm text-muted-foreground">{account.profile_url}</p>
-            )}
+          <CardContent className="space-y-4">
+            {accounts.map((account) => {
+              const profileUrl = safeHttpUrl(account.profile_url);
+              return (
+                <div key={account.id} className="space-y-2 rounded-lg border p-3">
+                  <p className="font-medium">u/{account.username}</p>
+                  {profileUrl ? (
+                    <a
+                      href={profileUrl}
+                      className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+                    >
+                      {account.profile_url}
+                    </a>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">{account.profile_url}</p>
+                  )}
+                  <p className="text-sm text-muted-foreground">
+                    {account.postCount} posts, {account.commentCount} comments, {account.snapshotCount}{" "}
+                    snapshots
+                  </p>
+                  <SyncButton enabled={composio.liveFetchEnabled} accountId={account.id} />
+                </div>
+              );
+            })}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Composio</CardTitle>
-            <CardDescription>New account on gatreddi26@gmail.com.</CardDescription>
+            <CardTitle>Add an account</CardTitle>
+            <CardDescription>
+              Paste a Reddit profile URL. WarmX tracks up to 5 accounts and loads public activity for
+              each one.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <Badge variant={composio.apiKeyConfigured ? "secondary" : "outline"}>
-              {composio.apiKeyConfigured ? "API key present" : "API key not set"}
-            </Badge>
-            <p className="text-sm text-muted-foreground">
-              {composio.liveFetchEnabled
-                ? "Live fetch can run. Sync stores the first page only."
-                : "Live fetch is off on this machine because COMPOSIO_API_KEY is not available here."}
-            </p>
-            <SyncButton enabled={composio.liveFetchEnabled} />
+          <CardContent>
+            <AddAccountForm remainingSlots={remainingSlots} />
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Composio</CardTitle>
+          <CardDescription>New account on gatreddi26@gmail.com.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <Badge variant={composio.apiKeyConfigured ? "secondary" : "outline"}>
+            {composio.apiKeyConfigured ? "API key present" : "API key saved, not available in this preview"}
+          </Badge>
+          <p className="text-sm text-muted-foreground">
+            {composio.liveFetchEnabled
+              ? "Live fetch can run. Sync one tracked account at a time."
+              : "COMPOSIO_API_KEY is saved as an App Secret. This preview cannot receive that secret, so live sync stays off here."}
+          </p>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard label="Stored posts" value={postCount} empty="No posts stored yet" />

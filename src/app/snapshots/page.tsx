@@ -9,17 +9,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { SignedOut } from "@/components/signed-out";
+import { getViewer } from "@/lib/viewer";
 import { listSnapshots } from "@/lib/warmx";
 
 async function Snapshots() {
   await connection();
+  const viewer = await getViewer();
+  if (!viewer.verified) {
+    return <SignedOut />;
+  }
   const snapshots = await listSnapshots();
 
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Daily snapshots</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
+        <h1 className="text-[1.75rem] font-normal tracking-tight text-foreground">Daily snapshots</h1>
+        <p className="max-w-2xl text-base text-muted-foreground">
           Weekly change will be calculated later by diffing these daily snapshots.
         </p>
       </div>
@@ -40,6 +46,7 @@ async function Snapshots() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead>Account</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead>Karma</TableHead>
                   <TableHead>Posts</TableHead>
@@ -50,6 +57,7 @@ async function Snapshots() {
               <TableBody>
                 {snapshots.map((snapshot) => (
                   <TableRow key={snapshot.id}>
+                    <TableCell>u/{snapshot.username}</TableCell>
                     <TableCell>{snapshot.snapshot_date}</TableCell>
                     <TableCell>{snapshot.karma ?? "—"}</TableCell>
                     <TableCell>{snapshot.post_count}</TableCell>

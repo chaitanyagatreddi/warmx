@@ -1,3 +1,4 @@
+import { requireIdentity } from "../../../../cursor/identity";
 import { refuseCrossSiteWrite } from "@/lib/http";
 import { getComposioStatus } from "@/lib/composio";
 import { syncFirstPage } from "@/lib/sync";
@@ -7,14 +8,28 @@ export async function POST(request: Request) {
   if (refused) {
     return refused;
   }
+  const identity = await requireIdentity(request);
+  if (identity instanceof Response) {
+    return identity;
+  }
   if (!getComposioStatus().apiKeyConfigured) {
     return Response.json(
-      { error: "COMPOSIO_API_KEY is not set. Live fetch stays off until the key is available to the app." },
+      { error: "COMPOSIO_API_KEY is saved as an App Secret, but this preview cannot receive it. Live fetch stays off here." },
       { status: 503 },
     );
   }
+  let accountId = "";
   try {
-    const result = await syncFirstPage();
+    const body = (await request.json()) as { accountId?: unknown };
+    accountId = typeof body.accountId === "string" ? body.accountId.trim() : "";
+  } catch {
+    return Response.json({ error: "Choose which tracked account to sync." }, { status: 400 });
+  }
+  if (!accountId) {
+    return Response.json({ error: "Choose which tracked account to sync." }, { status: 400 });
+  }
+  try {
+    const result = await syncFirstPage(accountId);
     return Response.json(result);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Sync failed.";

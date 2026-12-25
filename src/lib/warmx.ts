@@ -1,5 +1,8 @@
 import { sql } from "@/lib/db";
 
+export const MAX_ACCOUNTS = 5;
+const USERNAME_PATTERN = /^[A-Za-z0-9_-]{3,20}$/;
+
 export type Account = {
   id: string;
   username: string;
@@ -7,8 +10,15 @@ export type Account = {
   created_at: string;
 };
 
+export type AccountOverview = Account & {
+  postCount: number;
+  commentCount: number;
+  snapshotCount: number;
+};
+
 export type PostRow = {
   reddit_id: string;
+  username: string;
   subreddit: string;
   posted_at: string;
   title: string;
@@ -19,6 +29,7 @@ export type PostRow = {
 
 export type CommentRow = {
   reddit_id: string;
+  username: string;
   subreddit: string;
   commented_at: string;
   parent_post_id: string | null;
@@ -30,6 +41,7 @@ export type CommentRow = {
 
 export type SnapshotRow = {
   id: string;
+  username: string;
   snapshot_date: string;
   karma: number | null;
   post_count: number;
@@ -37,6 +49,46 @@ export type SnapshotRow = {
   score_total: number | null;
   captured_at: string;
 };
+
+export function normalizeRedditUsername(input: string): string | null {
+  let value = input.trim();
+  if (/^(www\.|old\.)?reddit\.com\//i.test(value)) {
+    value = `https://${value}`;
+  }
+  if (value.startsWith("https://") || value.startsWith("http://")) {
+    try {
+      const url = new URL(value);
+      const host = url.hostname.toLowerCase();
+      if (host !== "reddit.com" && host !== "www.reddit.com" && host !== "old.reddit.com") {
+        return null;
+      }
+      const parts = url.pathname.split("/").filter(Boolean);
+      const userIndex = parts.findIndex((part) => part === "user" || part === "u");
+      value = userIndex >= 0 ? (parts[userIndex + 1] ?? "") : "";
+    } catch {
+      return null;
+    }
+  }
+  value = value.replace(/^\/?u\//i, "").replace(/\/$/, "");
+  if (!USERNAME_PATTERN.test(value)) {
+    return null;
+  }
+  return value;
+}
+
+export async function listAccounts(): Promise<Account[]> {
+  return sql<Account>(
+    "select id, username, profile_url, created_at::text from accounts order by created_at asc, username asc",
+  );
+}
+
+export async function getAccountById(accountId: string): Promise<Account | null> {
+  const rows = await sql<Account>(
+    "select id, username, profile_url, created_at::text from accounts where id = $1",
+    [accountId],
+  );
+  return rows[0] ?? null;
+}
 
 export async function getTrackedAccount(): Promise<Account> {
   const rows = await sql<Account>(
@@ -50,46 +102,96 @@ export async function getTrackedAccount(): Promise<Account> {
   return account;
 }
 
-export async function getOverview() {
-  const account = await getTrackedAccount();
-  const [posts, comments, snapshots] = await Promise.all([
-    sql<{ count: string }>("select count(*)::text as count from posts where account_id = $1", [account.id]),
-    sql<{ count: string }>("select count(*)::text as count from comments where account_id = $1", [account.id]),
-    sql<{ count: string }>("select count(*)::text as count from daily_snapshots where account_id = $1", [
-      account.id,
-    ]),
+export async function addAccount(usernameInput: string): Promise<Account> {
+  const username = normalizeRedditUsername(usernameInput);
+  if (!username) {
+    throw new Error("Paste a Reddit profile URL, such as https://www.reddit.com/user/Careful-Assistant481/.");
+  }
+
+  const existing = await sql<Account>(
+    "select id, username, profile_url, created_at::text from accounts where lower(username) = lower($1)",
+    [username],
+  );
+  if (existing[0]) {
+    throw new Error(`u/${existing[0].username} is already tracked.`);
+  }
+
+  const countRows = await sql<{ count: string }>("select count(*)::text as count from accounts");
+  const count = Number(countRows[0]?.count ?? 0);
+  if (count >= MAX_ACCOUNTS) {
+    throw new Error(`WarmX can track ${MAX_ACCOUNTS} accounts for now.`);
+  }
+
+  const id = `acct_${username.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+  const profileUrl = `https://www.reddit.com/user/${username}/`;
+  await sql("insert into accounts (id, username, profile_url) values ($1, $2, $3)", [
+    id,
+    username,
+    profileUrl,
   ]);
+  const created = await getAccountById(id);
+  if (!created) {
+    throw new Error("The account was saved, but WarmX could not read it back.");
+  }
+  return created;
+}
+
+export async function getOverview() {
+  const accounts = await listAccounts();
+  const overviews: AccountOverview[] = [];
+  for (const account of accounts) {
+    const [posts, comments, snapshots] = await Promise.all([
+      sql<{ count: string }>("select count(*)::text as count from posts where account_id = $1", [account.id]),
+      sql<{ count: string }>("select count(*)::text as count from comments where account_id = $1", [account.id]),
+      sql<{ count: string }>("select count(*)::text as count from daily_snapshots where account_id = $1", [
+        account.id,
+      ]),
+    ]);
+    overviews.push({
+      ...account,
+      postCount: Number(posts[0]?.count ?? 0),
+      commentCount: Number(comments[0]?.count ?? 0),
+      snapshotCount: Number(snapshots[0]?.count ?? 0),
+    });
+  }
+
   return {
-    account,
-    postCount: Number(posts[0]?.count ?? 0),
-    commentCount: Number(comments[0]?.count ?? 0),
-    snapshotCount: Number(snapshots[0]?.count ?? 0),
+    accounts: overviews,
+    accountCount: overviews.length,
+    remainingSlots: Math.max(0, MAX_ACCOUNTS - overviews.length),
+    postCount: overviews.reduce((sum, account) => sum + account.postCount, 0),
+    commentCount: overviews.reduce((sum, account) => sum + account.commentCount, 0),
+    snapshotCount: overviews.reduce((sum, account) => sum + account.snapshotCount, 0),
   };
 }
 
 export async function listPosts(): Promise<PostRow[]> {
-  const account = await getTrackedAccount();
   return sql<PostRow>(
-    `select reddit_id, subreddit, posted_at::text, title, permalink, score, comment_count
-     from posts where account_id = $1 order by posted_at desc`,
-    [account.id],
+    `select posts.reddit_id, accounts.username, posts.subreddit, posts.posted_at::text, posts.title,
+            posts.permalink, posts.score, posts.comment_count
+     from posts
+     join accounts on accounts.id = posts.account_id
+     order by posts.posted_at desc`,
   );
 }
 
 export async function listComments(): Promise<CommentRow[]> {
-  const account = await getTrackedAccount();
   return sql<CommentRow>(
-    `select reddit_id, subreddit, commented_at::text, parent_post_id, parent_title, permalink, score, reply_count
-     from comments where account_id = $1 order by commented_at desc`,
-    [account.id],
+    `select comments.reddit_id, accounts.username, comments.subreddit, comments.commented_at::text,
+            comments.parent_post_id, comments.parent_title, comments.permalink, comments.score, comments.reply_count
+     from comments
+     join accounts on accounts.id = comments.account_id
+     order by comments.commented_at desc`,
   );
 }
 
 export async function listSnapshots(): Promise<SnapshotRow[]> {
-  const account = await getTrackedAccount();
   return sql<SnapshotRow>(
-    `select id, snapshot_date::text, karma, post_count, comment_count, score_total, captured_at::text
-     from daily_snapshots where account_id = $1 order by snapshot_date desc`,
-    [account.id],
+    `select daily_snapshots.id, accounts.username, daily_snapshots.snapshot_date::text, daily_snapshots.karma,
+            daily_snapshots.post_count, daily_snapshots.comment_count, daily_snapshots.score_total,
+            daily_snapshots.captured_at::text
+     from daily_snapshots
+     join accounts on accounts.id = daily_snapshots.account_id
+     order by daily_snapshots.snapshot_date desc, accounts.username asc`,
   );
 }

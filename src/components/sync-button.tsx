@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
-export function SyncButton({ enabled }: { enabled: boolean }) {
+export function SyncButton({ enabled, accountId }: { enabled: boolean; accountId: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -13,7 +13,11 @@ export function SyncButton({ enabled }: { enabled: boolean }) {
     setPending(true);
     setMessage(null);
     try {
-      const response = await fetch("/api/sync", { method: "POST" });
+      const response = await fetch("/api/sync", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ accountId }),
+      });
       const body = (await response.json()) as {
         error?: string;
         postsStored?: number;
@@ -34,7 +38,12 @@ export function SyncButton({ enabled }: { enabled: boolean }) {
 
   return (
     <div className="space-y-2">
-      <Button type="button" onClick={onSync} disabled={!enabled || pending}>
+      <Button
+        type="button"
+        className="min-h-11 px-4 disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+        onClick={onSync}
+        disabled={!enabled || pending}
+      >
         {pending ? "Syncing first page…" : "Sync first page from Reddit"}
       </Button>
       {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
