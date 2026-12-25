@@ -37,7 +37,7 @@ async function Activity() {
           <CardTitle>Posts</CardTitle>
           <CardDescription>
             {posts.length === 0
-              ? "No posts are stored yet. Sync the first page from the overview or Composio screen."
+              ? "No posts are stored yet. WarmX has not synced Reddit activity."
               : `${posts.length} stored posts`}
           </CardDescription>
         </CardHeader>
@@ -87,7 +87,7 @@ async function Activity() {
           <CardTitle>Comments</CardTitle>
           <CardDescription>
             {comments.length === 0
-              ? "No comments are stored yet. Sync the first page from the overview or Composio screen."
+              ? "No comments are stored yet. WarmX has not synced Reddit activity."
               : `${comments.length} stored comments`}
           </CardDescription>
         </CardHeader>

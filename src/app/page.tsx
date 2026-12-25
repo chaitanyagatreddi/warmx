@@ -90,15 +90,27 @@ async function Overview() {
           <p className="text-sm text-muted-foreground">
             {composio.liveFetchEnabled
               ? "Live fetch can run. Sync one tracked account at a time."
-              : "COMPOSIO_API_KEY is saved as an App Secret. This preview cannot receive that secret, so live sync stays off here."}
+              : "COMPOSIO_API_KEY is saved as an App Secret. This preview cannot receive that secret, so live sync stays off here and the stored counts stay at 0."}
           </p>
         </CardContent>
       </Card>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Stored posts" value={postCount} empty="No posts stored yet" />
-        <StatCard label="Stored comments" value={commentCount} empty="No comments stored yet" />
-        <StatCard label="Daily snapshots" value={snapshotCount} empty="No snapshots stored yet" />
+        <StatCard
+          label="Stored posts"
+          value={postCount}
+          empty="No posts stored yet. WarmX has not synced Reddit activity."
+        />
+        <StatCard
+          label="Stored comments"
+          value={commentCount}
+          empty="No comments stored yet. WarmX has not synced Reddit activity."
+        />
+        <StatCard
+          label="Daily snapshots"
+          value={snapshotCount}
+          empty="No snapshots stored yet. A snapshot is saved after a successful sync."
+        />
       </div>
     </div>
   );
