@@ -1,0 +1,119 @@
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { listComments, listPosts } from "@/lib/warmx";
+
+async function Activity() {
+  await connection();
+  const [posts, comments] = await Promise.all([listPosts(), listComments()]);
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight">Stored activity</h1>
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          WarmX keeps Reddit IDs, permalinks, and timestamps. Removed or deleted items stay out of
+          scope.
+        </p>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Posts</CardTitle>
+          <CardDescription>
+            {posts.length === 0
+              ? "No posts are stored yet. They will appear here after Composio fetch is wired."
+              : `${posts.length} stored posts`}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {posts.length === 0 ? (
+            <p className="text-sm text-muted-foreground">The posts table is empty.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>ID</TableHead>
+                  <TableHead>Subreddit</TableHead>
+                  <TableHead>Title</TableHead>
+                  <TableHead>Posted</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {posts.map((post) => (
+                  <TableRow key={post.reddit_id}>
+                    <TableCell className="font-mono text-xs">{post.reddit_id}</TableCell>
+                    <TableCell>r/{post.subreddit}</TableCell>
+                    <TableCell>
+                      <a href={post.permalink} className="underline-offset-4 hover:underline">
+                        {post.title}
+                      </a>
+                    </TableCell>
+                    <TableCell>{post.posted_at}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Comments</CardTitle>
+          <CardDescription>
+            {comments.length === 0
+              ? "No comments are stored yet. They will appear here after Composio fetch is wired."
+              : `${comments.length} stored comments`}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {comments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">The comments table is empty.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>ID</TableHead>
+                  <TableHead>Subreddit</TableHead>
+                  <TableHead>Parent post</TableHead>
+                  <TableHead>Commented</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {comments.map((comment) => (
+                  <TableRow key={comment.reddit_id}>
+                    <TableCell className="font-mono text-xs">{comment.reddit_id}</TableCell>
+                    <TableCell>r/{comment.subreddit}</TableCell>
+                    <TableCell>
+                      <a href={comment.permalink} className="underline-offset-4 hover:underline">
+                        {comment.parent_title ?? comment.parent_post_id ?? "Parent post"}
+                      </a>
+                    </TableCell>
+                    <TableCell>{comment.commented_at}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default function ActivityPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading stored activity…</p>}>
+      <Activity />
+    </Suspense>
+  );
+}
