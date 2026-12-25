@@ -101,10 +101,14 @@ export async function saveActivity(
   comments: ParsedComment[],
   karma: number | null,
 ): Promise<void> {
-  for (const post of posts) {
+  // One query per table, not per row: the Workers Free plan allows 50 subrequests per request and each
+  // query opens a Hyperdrive connection. "distinct on" keeps one row per id, as ON CONFLICT rejects duplicates in a batch.
+  if (posts.length > 0) {
     await sql(
       `insert into posts (reddit_id, account_id, subreddit, posted_at, title, permalink, score, comment_count)
-       values ($1, $2, $3, $4, $5, $6, $7, $8)
+       select distinct on (x."redditId") x."redditId", $1, x.subreddit, x."postedAt", x.title, x.permalink, x.score, x."commentCount"
+       from jsonb_to_recordset($2::jsonb) as x("redditId" text, subreddit text, "postedAt" timestamptz, title text,
+         permalink text, score integer, "commentCount" integer)
        on conflict (reddit_id) do update set
          subreddit = excluded.subreddit,
          posted_at = excluded.posted_at,
@@ -113,23 +117,17 @@ export async function saveActivity(
          score = excluded.score,
          comment_count = excluded.comment_count,
          captured_at = now()`,
-      [
-        post.redditId,
-        accountId,
-        post.subreddit,
-        post.postedAt,
-        post.title,
-        post.permalink,
-        post.score,
-        post.commentCount,
-      ],
+      [accountId, JSON.stringify(posts)],
     );
   }
 
-  for (const comment of comments) {
+  if (comments.length > 0) {
     await sql(
       `insert into comments (reddit_id, account_id, subreddit, commented_at, parent_post_id, parent_title, permalink, score, reply_count)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       select distinct on (x."redditId") x."redditId", $1, x.subreddit, x."commentedAt", x."parentPostId", x."parentTitle",
+         x.permalink, x.score, x."replyCount"
+       from jsonb_to_recordset($2::jsonb) as x("redditId" text, subreddit text, "commentedAt" timestamptz,
+         "parentPostId" text, "parentTitle" text, permalink text, score integer, "replyCount" integer)
        on conflict (reddit_id) do update set
          subreddit = excluded.subreddit,
          commented_at = excluded.commented_at,
@@ -139,17 +137,7 @@ export async function saveActivity(
          score = excluded.score,
          reply_count = excluded.reply_count,
          captured_at = now()`,
-      [
-        comment.redditId,
-        accountId,
-        comment.subreddit,
-        comment.commentedAt,
-        comment.parentPostId,
-        comment.parentTitle,
-        comment.permalink,
-        comment.score,
-        comment.replyCount,
-      ],
+      [accountId, JSON.stringify(comments)],
     );
   }
 
