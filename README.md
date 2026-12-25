@@ -34,7 +34,10 @@ Locally you are signed in as `dev@localhost`. A deployed Worker without Cloudfla
 
 Secrets go to Cloudflare with `npx wrangler secret put NAME`: `DATABASE_URL`, `COMPOSIO_API_KEY`, `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`.
 
+The build needs a local database address for Hyperdrive (Cloudflare's tools ask for it even when building), set from the secrets file rather than stored here:
+
 ```bash
+export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="postgresql://postgres.zvmyyydklkmajshjoyrr:<url-encoded password>@aws-0-eu-west-1.pooler.supabase.com:5432/postgres"
 npm run deploy
 ```
 
