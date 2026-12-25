@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Chip, Tag } from "@/components/chip";
 import { SignedOut } from "@/components/signed-out";
 import { getViewer } from "@/lib/viewer";
-import { listSnapshots } from "@/lib/warmx";
+import { accountId, listSnapshots } from "@/lib/warmx";
 
 async function Snapshots({ searchParams }: { searchParams: Promise<{ account?: string }> }) {
   await connection();
@@ -14,7 +14,8 @@ async function Snapshots({ searchParams }: { searchParams: Promise<{ account?: s
   const { account } = await searchParams;
   const snapshots = await listSnapshots();
   const users = [...new Set(snapshots.map((s) => s.username))];
-  const rows = snapshots.filter((s) => !account || s.username === account);
+  const sel = users.find((u) => accountId(u) === account || u === account);
+  const rows = snapshots.filter((s) => !sel || s.username === sel);
 
   return (
     <div className="flex flex-col gap-6">
@@ -25,9 +26,9 @@ async function Snapshots({ searchParams }: { searchParams: Promise<{ account?: s
 
       {users.length > 1 ? (
         <div className="flex flex-wrap gap-2">
-          <Chip href="/snapshots" active={!account}>All accounts</Chip>
+          <Chip href="/snapshots" active={!sel}>All accounts</Chip>
           {users.map((u) => (
-            <Chip key={u} href={`/snapshots?account=${encodeURIComponent(u)}`} active={account === u}>u/{u}</Chip>
+            <Chip key={u} href={`/snapshots?account=${accountId(u)}`} active={sel === u}>u/{u}</Chip>
           ))}
         </div>
       ) : null}

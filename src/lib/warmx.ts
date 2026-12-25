@@ -70,6 +70,11 @@ export function normalizeRedditUsername(input: string): string | null {
   return value;
 }
 
+/** The account id WarmX uses in links, e.g. Careful-Assistant481 -> acct_careful_assistant481. */
+export function accountId(username: string): string {
+  return `acct_${username.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+}
+
 export async function listAccounts(): Promise<Account[]> {
   return sql<Account>(
     "select id, username, profile_url, created_at::text from accounts order by created_at asc, username asc",
@@ -104,7 +109,7 @@ export async function addAccount(usernameInput: string): Promise<Account> {
     throw new Error(`WarmX can track ${MAX_ACCOUNTS} accounts for now.`);
   }
 
-  const id = `acct_${username.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+  const id = accountId(username);
   const profileUrl = `https://www.reddit.com/user/${username}/`;
   await sql("insert into accounts (id, username, profile_url) values ($1, $2, $3)", [
     id,

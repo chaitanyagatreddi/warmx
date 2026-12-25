@@ -4,7 +4,7 @@ import { Chip, RedditIcon, Tag } from "@/components/chip";
 import { SignedOut } from "@/components/signed-out";
 import { safeHttpUrl } from "@/lib/http";
 import { getViewer } from "@/lib/viewer";
-import { listComments, listPosts } from "@/lib/warmx";
+import { accountId, listComments, listPosts } from "@/lib/warmx";
 
 type Params = { type?: string; account?: string; sub?: string; q?: string };
 
@@ -25,14 +25,17 @@ async function Activity({ searchParams }: { searchParams: Promise<Params> }) {
   ].sort((a, b) => b.at.localeCompare(a.at));
 
   const users = [...new Set(all.map((i) => i.user))];
+  // ?account is the id Home uses (acct_...), so the page follows the account picked on Home.
+  const sel = users.find((u) => accountId(u) === p.account || u === p.account);
+  const mine = sel ? all.filter((i) => i.user === sel) : all;
   const subCounts = new Map<string, number>();
-  for (const i of all) subCounts.set(i.sub, (subCounts.get(i.sub) ?? 0) + 1);
+  for (const i of mine) subCounts.set(i.sub, (subCounts.get(i.sub) ?? 0) + 1);
   const subs = [...subCounts].sort((a, b) => b[1] - a[1]).slice(0, 8);
 
-  const items = all.filter(
+  const items = mine.filter(
     (i) =>
       (!p.type || i.kind.toLowerCase() === p.type) &&
-      (!p.account || i.user === p.account) &&
+      (!sel || i.user === sel) &&
       (!p.sub || i.sub === p.sub) &&
       (!p.q || i.title.toLowerCase().includes(p.q.toLowerCase())),
   );
@@ -46,7 +49,7 @@ async function Activity({ searchParams }: { searchParams: Promise<Params> }) {
       <header className="flex flex-col gap-1">
         <h1 className="text-[32px] font-bold tracking-tight">Stored activity</h1>
         <p className="text-[15px] text-[#a3a3a3]">
-          {posts.length} posts and {comments.length} comments saved by WarmX. Removed or deleted items are kept and marked.
+          {mine.filter((i) => i.kind === "Post").length} posts and {mine.filter((i) => i.kind === "Comment").length} comments saved by WarmX{sel ? ` for u/${sel}` : ""}. Removed or deleted items are kept and marked.
         </p>
       </header>
 
@@ -64,12 +67,12 @@ async function Activity({ searchParams }: { searchParams: Promise<Params> }) {
           />
         </form>
         <div className="flex flex-wrap gap-2">
-          <Chip href={href({ type: undefined })} active={!p.type}>All {all.length}</Chip>
-          <Chip href={href({ type: "post" })} active={p.type === "post"}>Posts {posts.length}</Chip>
-          <Chip href={href({ type: "comment" })} active={p.type === "comment"}>Comments {comments.length}</Chip>
+          <Chip href={href({ type: undefined })} active={!p.type}>All {mine.length}</Chip>
+          <Chip href={href({ type: "post" })} active={p.type === "post"}>Posts {mine.filter((i) => i.kind === "Post").length}</Chip>
+          <Chip href={href({ type: "comment" })} active={p.type === "comment"}>Comments {mine.filter((i) => i.kind === "Comment").length}</Chip>
           {users.length > 1
             ? users.map((u) => (
-                <Chip key={u} href={href({ account: p.account === u ? undefined : u })} active={p.account === u}>u/{u}</Chip>
+                <Chip key={u} href={href({ account: sel === u ? undefined : accountId(u) })} active={sel === u}>u/{u}</Chip>
               ))
             : null}
         </div>
