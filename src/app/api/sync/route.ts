@@ -1,6 +1,6 @@
 import { requireViewer } from "@/lib/access";
 import { refuseCrossSiteWrite } from "@/lib/http";
-import { composioKeyBlockMessage, getComposioStatus } from "@/lib/composio";
+import { composioKeyBlockMessage, getComposioStatus, RedditBusyError } from "@/lib/composio";
 import { syncFirstPage } from "@/lib/sync";
 
 export async function POST(request: Request) {
@@ -43,6 +43,9 @@ export async function POST(request: Request) {
     const result = await syncFirstPage(accountId);
     return Response.json(result);
   } catch (error) {
+    if (error instanceof RedditBusyError) {
+      return Response.json({ error: error.message, retryAfter: error.retryAfter }, { status: 429 });
+    }
     const message = error instanceof Error ? error.message : "Sync failed.";
     return Response.json({ error: message }, { status: 502 });
   }

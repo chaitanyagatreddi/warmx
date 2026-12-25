@@ -214,6 +214,22 @@ export async function listActiveRedditAccounts(): Promise<ConnectedRedditAccount
     }));
 }
 
+/** Reddit answered 429. The limit belongs to Composio's shared Reddit app, so other people's calls use it up too. */
+export class RedditBusyError extends Error {
+  retryAfter: number;
+  constructor(retryAfter: number) {
+    super("Reddit is busy right now.");
+    this.name = "RedditBusyError";
+    this.retryAfter = retryAfter;
+  }
+}
+
+// ponytail: Reddit's window was seen refilling on every 10-minute clock mark, and the tool reply carries no
+// reset time. If Reddit moves the mark, a retry lands early and simply waits for the next one.
+export function secondsUntilRedditRefill(now = Date.now()): number {
+  return 600 - (Math.floor(now / 1000) % 600) + 3;
+}
+
 export async function executeRedditTool(
   toolSlug: string,
   connectedAccount: ConnectedRedditAccount,
@@ -242,7 +258,12 @@ export async function executeRedditTool(
   }
   const body = (await response.json()) as ExecuteResponse & { error?: unknown };
   if (body.successful === false) {
-    throw new Error(typeof body.error === "string" && body.error ? body.error : `Composio tool ${toolSlug} was not successful.`);
+    const detail = (body.data ?? {}) as { status_code?: number; http_error?: string };
+    if (detail.status_code === 429) {
+      throw new RedditBusyError(secondsUntilRedditRefill());
+    }
+    const reason = (typeof body.error === "string" && body.error) || detail.http_error;
+    throw new Error(reason || `Composio tool ${toolSlug} was not successful.`);
   }
   return body.data;
 }

@@ -1,5 +1,5 @@
 import { requireViewer } from "@/lib/access";
-import { getComposioStatus } from "@/lib/composio";
+import { getComposioStatus, RedditBusyError } from "@/lib/composio";
 import { refuseCrossSiteWrite } from "@/lib/http";
 import { syncFirstPage } from "@/lib/sync";
 import { addAccount } from "@/lib/warmx";
@@ -40,7 +40,12 @@ export async function POST(request: Request) {
         commentsStored: sync.commentsStored,
       });
     } catch (error) {
-      const syncError = error instanceof Error ? error.message : "Sync failed.";
+      const syncError =
+        error instanceof RedditBusyError
+          ? "Reddit is busy right now. Click Sync on this account and WarmX will keep trying."
+          : error instanceof Error
+            ? error.message
+            : "Sync failed.";
       return Response.json({ account, synced: false, syncError });
     }
   } catch (error) {
