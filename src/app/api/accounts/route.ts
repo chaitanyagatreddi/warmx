@@ -2,7 +2,7 @@ import { requireViewer } from "@/lib/access";
 import { getComposioStatus, RedditBusyError } from "@/lib/composio";
 import { refuseCrossSiteWrite } from "@/lib/http";
 import { syncFirstPage } from "@/lib/sync";
-import { addAccount } from "@/lib/warmx";
+import { addAccount, deleteAccount } from "@/lib/warmx";
 
 export async function POST(request: Request) {
   const refused = refuseCrossSiteWrite(request);
@@ -53,4 +53,20 @@ export async function POST(request: Request) {
     const status = message.includes("already tracked") || message.includes("can track") ? 409 : 400;
     return Response.json({ error: message }, { status });
   }
+}
+
+export async function DELETE(request: Request) {
+  const refused = refuseCrossSiteWrite(request);
+  if (refused) {
+    return refused;
+  }
+  const identity = await requireViewer(request);
+  if (identity instanceof Response) {
+    return identity;
+  }
+  const id = new URL(request.url).searchParams.get("id") ?? "";
+  if (!(await deleteAccount(id))) {
+    return Response.json({ error: "That account is not tracked." }, { status: 404 });
+  }
+  return Response.json({ deleted: id });
 }

@@ -1,0 +1,28 @@
+import { requireViewer } from "@/lib/access";
+import { getAccountReport } from "@/lib/warmx";
+
+// leading = + - @ would run as a formula in Excel, so prefix those with a quote
+const cell = (v: unknown) => `"${String(v ?? "").replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+
+export async function GET(request: Request) {
+  const identity = await requireViewer(request);
+  if (identity instanceof Response) {
+    return identity;
+  }
+  const params = new URL(request.url).searchParams;
+  const days = Number(params.get("days")) === 30 ? 30 : 7;
+  const report = await getAccountReport(params.get("account") ?? "", days);
+  if (!report) {
+    return Response.json({ error: "That account is not tracked." }, { status: 404 });
+  }
+  const rows = [
+    ["type", "subreddit", "date", "title", "upvotes", "link"],
+    ...report.items.map((i) => [i.kind, i.subreddit, i.at, i.title, i.score, i.permalink]),
+  ];
+  return new Response(rows.map((r) => r.map(cell).join(",")).join("\n"), {
+    headers: {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": `attachment; filename="warmx-${report.account.username}-${days}d.csv"`,
+    },
+  });
+}

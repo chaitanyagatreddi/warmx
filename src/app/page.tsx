@@ -1,151 +1,97 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { AddAccountForm } from "@/components/add-account-form";
+import { AddAccount, DeleteAccount } from "@/components/account-actions";
+import { ReportView, ago } from "@/components/report-view";
 import { SignedOut } from "@/components/signed-out";
-import { SyncButton } from "@/components/sync-button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { describeComposioConnection, getComposioStatus } from "@/lib/composio";
-import { safeHttpUrl } from "@/lib/http";
 import { getViewer } from "@/lib/viewer";
-import { getLatestSyncRuns, getOverview } from "@/lib/warmx";
+import { MAX_ACCOUNTS, getAccountReport, listAccounts } from "@/lib/warmx";
 
-async function Overview() {
+const MAKE_URL = "https://eu1.make.com/4136685/scenarios/9408110/edit";
+
+async function Home({ searchParams }: { searchParams: Promise<{ account?: string; days?: string }> }) {
   await connection();
   const viewer = await getViewer();
   if (!viewer.verified) {
     return <SignedOut />;
   }
-  const [{ accounts, accountCount, remainingSlots, postCount, commentCount, snapshotCount }, composio, latestSyncs, connectionNote] =
-    await Promise.all([
-      getOverview(),
-      Promise.resolve(getComposioStatus()),
-      getLatestSyncRuns(),
-      describeComposioConnection(),
-    ]);
+  const params = await searchParams;
+  const days = params.days === "30" ? 30 : 7;
+  const accounts = await listAccounts();
+  const selected = accounts.find((a) => a.id === params.account) ?? accounts[0];
+  const report = selected ? await getAccountReport(selected.id, days) : null;
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h1 className="text-[1.75rem] font-normal tracking-tight text-foreground">Warmup capture</h1>
-        <p className="max-w-2xl text-base text-muted-foreground">
-          WarmX can track up to 5 Reddit accounts for now. It stores post and comment IDs, permalinks,
-          timestamps, and daily snapshots. Sync stores the first page of posts and comments only.
-        </p>
-      </div>
+    <div className="flex flex-col gap-6">
+      <p role="status" className="rounded-xl border border-[#d3e3fd] bg-[#e8f0fe] px-4 py-3 text-sm text-[#1f1f1f]">
+        Data last fetched {ago(report?.lastFetched ?? null)}. To refresh, run{" "}
+        <a href={MAKE_URL} className="font-semibold text-[#0842a0] underline-offset-4 hover:underline">WarmX sync in Make</a>.
+      </p>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Tracked accounts</CardTitle>
-            <CardDescription>
-              {accountCount} of 5 accounts. The first account is u/Careful-Assistant481.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {accounts.map((account) => {
-              const profileUrl = safeHttpUrl(account.profile_url);
-              return (
-                <div key={account.id} className="space-y-2 rounded-lg border p-3">
-                  <p className="font-medium">u/{account.username}</p>
-                  {profileUrl ? (
-                    <a
-                      href={profileUrl}
-                      className="text-sm text-muted-foreground underline-offset-4 hover:underline"
-                    >
-                      {account.profile_url}
-                    </a>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">{account.profile_url}</p>
-                  )}
-                  <p className="text-sm text-muted-foreground">
-                    {account.postCount} posts, {account.commentCount} comments, {account.snapshotCount}{" "}
-                    snapshots
-                  </p>
-                  {latestSyncs[account.id]?.status === "error" && latestSyncs[account.id]?.error ? (
-                    <p className="text-sm text-destructive">Last sync failed: {latestSyncs[account.id]?.error}</p>
-                  ) : null}
-                  <SyncButton enabled={composio.liveFetchEnabled} accountId={account.id} />
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
+      <header className="flex flex-col gap-1">
+        <h1 className="text-[32px] font-normal tracking-tight">Reddit warmup</h1>
+        <p className="text-[15px] text-[#444746]">Pick an account, check the preview, then generate its report.</p>
+      </header>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Add an account</CardTitle>
-            <CardDescription>
-              Paste a Reddit profile URL. WarmX tracks up to 5 accounts and loads public activity for
-              each one.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AddAccountForm remainingSlots={remainingSlots} />
-          </CardContent>
-        </Card>
-      </div>
+      <nav aria-label="Accounts" className="flex flex-wrap items-center gap-2">
+        {accounts.map((a) => (
+          <Link
+            key={a.id}
+            href={`/?account=${a.id}&days=${days}`}
+            aria-current={a.id === selected?.id ? "page" : undefined}
+            className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium ${
+              a.id === selected?.id ? "border-[#0b57d0] bg-[#d3e3fd] text-[#1f1f1f]" : "border-[#dde3ea] text-[#444746] hover:text-[#1f1f1f]"
+            }`}
+          >
+            u/{a.username}
+          </Link>
+        ))}
+        <span className="text-[13px] text-[#444746]">{accounts.length} of {MAX_ACCOUNTS}</span>
+      </nav>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Composio</CardTitle>
-          <CardDescription>New account on gatreddi26@gmail.com.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <Badge variant={composio.apiKeyConfigured ? "secondary" : "outline"}>
-            {composio.apiKeyConfigured ? "API key present" : "API key saved, not available in this preview"}
-          </Badge>
-          <p className="text-sm text-muted-foreground">{connectionNote}</p>
-        </CardContent>
-      </Card>
+      <AddAccount full={accounts.length >= MAX_ACCOUNTS} />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard
-          label="Stored posts"
-          value={postCount}
-          empty="No posts stored yet. WarmX has not synced Reddit activity."
-        />
-        <StatCard
-          label="Stored comments"
-          value={commentCount}
-          empty="No comments stored yet. WarmX has not synced Reddit activity."
-        />
-        <StatCard
-          label="Daily snapshots"
-          value={snapshotCount}
-          empty="No snapshots stored yet. A snapshot is saved after a successful sync."
-        />
-      </div>
+      {report ? (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-semibold">u/{report.account.username}</h2>
+              <div className="mt-2 flex gap-1 text-sm">
+                {[7, 30].map((d) => (
+                  <Link
+                    key={d}
+                    href={`/?account=${report.account.id}&days=${d}`}
+                    aria-current={d === days ? "page" : undefined}
+                    className={`inline-flex min-h-11 items-center rounded-full px-4 ${d === days ? "bg-[#e9eef6] text-[#1f1f1f]" : "text-[#444746]"}`}
+                  >
+                    Last {d} days
+                  </Link>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <DeleteAccount id={report.account.id} username={report.account.username} />
+              <Link
+                href={`/report?account=${report.account.id}&days=${days}`}
+                className="inline-flex min-h-11 items-center rounded-full bg-[#0b57d0] px-5 font-semibold text-white hover:bg-[#0842a0]"
+              >
+                Generate report
+              </Link>
+            </div>
+          </div>
+          <ReportView report={report} limit={6} />
+        </>
+      ) : (
+        <p className="text-[#444746]">No accounts yet. Paste a Reddit profile above.</p>
+      )}
     </div>
   );
 }
 
-function StatCard({
-  label,
-  value,
-  empty,
-}: {
-  label: string;
-  value: number;
-  empty: string;
-}) {
+export default function Page(props: { searchParams: Promise<{ account?: string; days?: string }> }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{label}</CardTitle>
-        <CardDescription>{value === 0 ? empty : "Stored from day one as IDs, not weekly counts."}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <p className="text-3xl font-semibold">{value}</p>
-      </CardContent>
-    </Card>
-  );
-}
-
-export default function HomePage() {
-  return (
-    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading stored warmup data…</p>}>
-      <Overview />
+    <Suspense fallback={<p className="text-[#444746]">Loading…</p>}>
+      <Home {...props} />
     </Suspense>
   );
 }

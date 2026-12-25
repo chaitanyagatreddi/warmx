@@ -214,3 +214,78 @@ export async function listSnapshots(): Promise<SnapshotRow[]> {
      order by daily_snapshots.snapshot_date desc, accounts.username asc`,
   );
 }
+
+export async function deleteAccount(accountId: string): Promise<boolean> {
+  // ponytail: no FK cascade in schema, so children go first; wrap in a transaction if partial deletes ever bite
+  for (const table of ["sync_runs", "daily_snapshots", "comments", "posts"]) {
+    await sql(`delete from ${table} where account_id = $1`, [accountId]);
+  }
+  const rows = await sql<{ id: string }>("delete from accounts where id = $1 returning id", [accountId]);
+  return rows.length > 0;
+}
+
+export type ActivityItem = {
+  kind: "post" | "comment";
+  subreddit: string;
+  at: string;
+  title: string;
+  permalink: string;
+  score: number | null;
+};
+
+export type AccountReport = {
+  account: Account;
+  days: number;
+  karma: number | null;
+  karmaChange: number | null;
+  posts: number;
+  comments: number;
+  upvotes: number;
+  subreddits: { name: string; count: number }[];
+  items: ActivityItem[];
+  lastFetched: string | null;
+};
+
+export async function getAccountReport(accountId: string, days = 7): Promise<AccountReport | null> {
+  const account = await getAccountById(accountId);
+  if (!account) return null;
+  const [items, snaps, sync] = await Promise.all([
+    sql<ActivityItem>(
+      `select 'post' as kind, subreddit, posted_at::text as at, title, permalink, score
+         from posts where account_id = $1 and posted_at > now() - make_interval(days => $2)
+       union all
+       select 'comment', subreddit, commented_at::text, coalesce(parent_title, 'Comment'), permalink, score
+         from comments where account_id = $1 and commented_at > now() - make_interval(days => $2)
+       order by at desc`,
+      [accountId, days],
+    ),
+    sql<{ karma: number | null; snapshot_date: string }>(
+      `select karma, snapshot_date::text from daily_snapshots
+        where account_id = $1 and karma is not null order by snapshot_date desc limit 60`,
+      [accountId],
+    ),
+    sql<{ finished_at: string | null }>(
+      "select max(finished_at)::text as finished_at from sync_runs where account_id = $1 and status <> 'error'",
+      [accountId],
+    ),
+  ]);
+
+  const karma = snaps[0]?.karma ?? null;
+  const cutoff = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+  const before = snaps.find((s) => s.snapshot_date <= cutoff);
+  const counts = new Map<string, number>();
+  for (const item of items) counts.set(item.subreddit, (counts.get(item.subreddit) ?? 0) + 1);
+
+  return {
+    account,
+    days,
+    karma,
+    karmaChange: karma !== null && before?.karma != null ? karma - before.karma : null,
+    posts: items.filter((i) => i.kind === "post").length,
+    comments: items.filter((i) => i.kind === "comment").length,
+    upvotes: items.reduce((sum, i) => sum + (i.score ?? 0), 0),
+    subreddits: [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
+    items,
+    lastFetched: sync[0]?.finished_at ?? null,
+  };
+}
