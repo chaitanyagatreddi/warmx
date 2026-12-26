@@ -34,7 +34,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <img src="/orca.svg" alt="" className="h-8 w-8" />
             orca
           </span>
-          <span className="mt-2 text-xs leading-snug text-[#C9CBD0]">Reddit reporting and attribution</span>
+          <span className="mt-2 text-xs leading-snug text-[#E4E6EA]">Reddit reporting and attribution</span>
         </Link>
         <Suspense fallback={<NavLinks path={path} account={null} />}>
           <NavLinksWithAccount path={path} />
