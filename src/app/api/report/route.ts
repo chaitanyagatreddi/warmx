@@ -1,4 +1,4 @@
-import { requireViewer } from "@/lib/access";
+import { canSee, requireViewer } from "@/lib/access";
 import { dailyRows } from "@/lib/daily-csv";
 import { dailyXlsx } from "@/lib/daily-xlsx";
 import { getAccountReport } from "@/lib/warmx";
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const days = Number(params.get("days")) === 30 ? 30 : 7;
   const report = await getAccountReport(params.get("account") ?? "", days);
-  if (!report) {
+  if (!report || !canSee(identity, report.account.username)) {
     return Response.json({ error: "That account is not tracked." }, { status: 404 });
   }
   if (params.get("view") === "xlsx") {

@@ -1,4 +1,4 @@
-import { requireViewer } from "@/lib/access";
+import { requireViewer, scopeOf } from "@/lib/access";
 import { refuseCrossSiteWrite } from "@/lib/http";
 import { addAccount, deleteAccount } from "@/lib/warmx";
 
@@ -10,6 +10,9 @@ export async function POST(request: Request) {
   const identity = await requireViewer(request);
   if (identity instanceof Response) {
     return identity;
+  }
+  if (scopeOf(identity) !== null) {
+    return Response.json({ error: "Your login can only view reports." }, { status: 403 });
   }
 
   let profileUrl = "";
@@ -42,6 +45,9 @@ export async function DELETE(request: Request) {
   const identity = await requireViewer(request);
   if (identity instanceof Response) {
     return identity;
+  }
+  if (scopeOf(identity) !== null) {
+    return Response.json({ error: "Your login can only view reports." }, { status: 403 });
   }
   const id = new URL(request.url).searchParams.get("id") ?? "";
   if (!(await deleteAccount(id))) {

@@ -93,3 +93,18 @@ export async function requireViewer(request: Request): Promise<Viewer | Response
   }
   return viewer;
 }
+
+// Viewers listed here only see these Reddit accounts and can't add, delete or fetch. Everyone else sees all.
+const SCOPES: Record<string, string[]> = {
+  "hardeep@crayonpanda.io": ["Liran_Rosenfeld"],
+};
+
+/** The usernames this viewer may see, or null for all. */
+export function scopeOf(viewer: Viewer): string[] | null {
+  return viewer.verified ? (SCOPES[viewer.email.toLowerCase()] ?? null) : [];
+}
+
+export function canSee(viewer: Viewer, username: string): boolean {
+  const scope = scopeOf(viewer);
+  return scope === null || scope.some((u) => u.toLowerCase() === username.toLowerCase());
+}

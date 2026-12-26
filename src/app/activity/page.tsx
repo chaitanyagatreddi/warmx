@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Chip, RedditIcon, Tag } from "@/components/chip";
 import { SignedOut } from "@/components/signed-out";
 import { safeHttpUrl } from "@/lib/http";
+import { canSee } from "@/lib/access";
 import { getViewer } from "@/lib/viewer";
 import { accountId, listComments, listPosts } from "@/lib/warmx";
 
@@ -22,7 +23,7 @@ async function Activity({ searchParams }: { searchParams: Promise<Params> }) {
   const all = [
     ...posts.map((x) => ({ kind: "Post", id: x.reddit_id, user: x.username, sub: x.subreddit, at: x.posted_at, title: x.title, link: x.permalink, score: x.score })),
     ...comments.map((x) => ({ kind: "Comment", id: x.reddit_id, user: x.username, sub: x.subreddit, at: x.commented_at, title: x.parent_title ?? "Comment", link: x.permalink, score: x.score })),
-  ].sort((a, b) => b.at.localeCompare(a.at));
+  ].filter((i) => canSee(viewer, i.user)).sort((a, b) => b.at.localeCompare(a.at));
 
   const users = [...new Set(all.map((i) => i.user))];
   // ?account is the id Home uses (acct_...), so the page follows the account picked on Home.

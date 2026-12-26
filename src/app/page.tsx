@@ -5,6 +5,7 @@ import { AddAccount, DeleteAccount, FetchNow } from "@/components/account-action
 import { pill } from "@/components/chip";
 import { ReportView, ago } from "@/components/report-view";
 import { SignedOut } from "@/components/signed-out";
+import { canSee, scopeOf } from "@/lib/access";
 import { getViewer } from "@/lib/viewer";
 import { MAX_ACCOUNTS, getAccountReport, listAccounts } from "@/lib/warmx";
 
@@ -18,7 +19,8 @@ async function Home({ searchParams }: { searchParams: Promise<{ account?: string
   }
   const params = await searchParams;
   const days = params.days === "30" ? 30 : 7;
-  const accounts = await listAccounts();
+  const accounts = (await listAccounts()).filter((a) => canSee(viewer, a.username));
+  const owner = scopeOf(viewer) === null;
   const selected = accounts.find((a) => a.id === params.account) ?? accounts[0];
   const report = selected ? await getAccountReport(selected.id, days) : null;
 
@@ -29,7 +31,7 @@ async function Home({ searchParams }: { searchParams: Promise<{ account?: string
           {report?.lastFetched ? `Data last fetched ${ago(report.lastFetched)}.` : "No data fetched yet."} Backup:{" "}
           <a href={MAKE_URL} className="font-semibold text-[#f1f2f4] underline underline-offset-4">orca sync in Make</a>.
         </span>
-        <FetchNow />
+        {owner ? <FetchNow /> : null}
       </div>
 
       <header className="flex flex-col gap-1">
@@ -50,10 +52,10 @@ async function Home({ searchParams }: { searchParams: Promise<{ account?: string
             u/{a.username}
           </Link>
         ))}
-        <span className="text-[13px] text-[#a3a3a3]">{accounts.length} of {MAX_ACCOUNTS}</span>
+        {owner ? <span className="text-[13px] text-[#a3a3a3]">{accounts.length} of {MAX_ACCOUNTS}</span> : null}
       </nav>
 
-      <AddAccount full={accounts.length >= MAX_ACCOUNTS} />
+      {owner ? <AddAccount full={accounts.length >= MAX_ACCOUNTS} /> : null}
 
       {report ? (
         <>
@@ -74,7 +76,7 @@ async function Home({ searchParams }: { searchParams: Promise<{ account?: string
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <DeleteAccount id={report.account.id} username={report.account.username} />
+              {owner ? <DeleteAccount id={report.account.id} username={report.account.username} /> : null}
               <Link
                 href={`/report?account=${report.account.id}&days=${days}`}
                 className={pill}

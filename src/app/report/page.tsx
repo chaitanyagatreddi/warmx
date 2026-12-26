@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PrintButton } from "@/components/account-actions";
 import { ReportView, ago } from "@/components/report-view";
 import { SignedOut } from "@/components/signed-out";
+import { canSee } from "@/lib/access";
 import { getViewer } from "@/lib/viewer";
 import { getAccountReport } from "@/lib/warmx";
 
@@ -16,7 +17,7 @@ async function Report({ searchParams }: { searchParams: Promise<{ account?: stri
   const params = await searchParams;
   const days = params.days === "30" ? 30 : 7;
   const report = await getAccountReport(params.account ?? "", days);
-  if (!report) {
+  if (!report || !canSee(viewer, report.account.username)) {
     return <p className="text-[#a3a3a3]">That account is not tracked. <Link href="/" className="text-[#ff6a33]">Back to home</Link></p>;
   }
   const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });

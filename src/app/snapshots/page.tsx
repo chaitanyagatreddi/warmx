@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Chip, Tag } from "@/components/chip";
 import { SignedOut } from "@/components/signed-out";
+import { canSee } from "@/lib/access";
 import { getViewer } from "@/lib/viewer";
 import { accountId, listSnapshots } from "@/lib/warmx";
 
@@ -12,7 +13,7 @@ async function Snapshots({ searchParams }: { searchParams: Promise<{ account?: s
     return <SignedOut />;
   }
   const { account } = await searchParams;
-  const snapshots = await listSnapshots();
+  const snapshots = (await listSnapshots()).filter((s) => canSee(viewer, s.username));
   const users = [...new Set(snapshots.map((s) => s.username))];
   const sel = users.find((u) => accountId(u) === account || u === account);
   const rows = snapshots.filter((s) => !sel || s.username === sel);
