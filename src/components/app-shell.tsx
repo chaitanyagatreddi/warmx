@@ -29,12 +29,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <nav aria-label="Main" className="flex shrink-0 flex-col gap-5 border-b border-[#262626] px-4 py-5 md:sticky md:top-0 md:h-screen md:w-56 md:border-r md:border-b-0 print:hidden">
-        <Link href="/" className="flex flex-col px-2">
+        <Link href="/" className="flex flex-col gap-1.5 px-2">
           <span className="flex w-fit items-center gap-2 rounded-lg border-2 border-[#105BFF] px-2.5 py-1 text-xl font-bold tracking-tight text-white">
             <img src="/orca.svg" alt="" className="h-7 w-7" />
             orca
           </span>
-          <span className="text-xs text-[#FEB500]">Reddit reporting and attribution</span>
+          <span className="whitespace-nowrap pl-0.5 text-[11px] font-medium tracking-[0.02em] text-[#FEB500]">Reddit reporting and attribution</span>
         </Link>
         <Suspense fallback={<NavLinks path={path} account={null} />}>
           <NavLinksWithAccount path={path} />
