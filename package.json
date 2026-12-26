@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "migrate": "node scripts/migrate.mjs",
-    "test": "node --experimental-strip-types scripts/test-access.mjs && node --experimental-strip-types scripts/test-ingest.mjs && node --experimental-strip-types scripts/test-daily-csv.mjs",
+    "test": "node --experimental-strip-types scripts/test-access.mjs && node --experimental-strip-types scripts/test-ingest.mjs && node --experimental-strip-types scripts/test-daily-csv.mjs && node --experimental-strip-types scripts/test-daily-xlsx.mjs",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "lint": "eslint"
