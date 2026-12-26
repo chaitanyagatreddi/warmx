@@ -1,4 +1,5 @@
 import { requireViewer } from "@/lib/access";
+import { dailyRows } from "@/lib/daily-csv";
 import { getAccountReport } from "@/lib/warmx";
 
 // leading = + - @ would run as a formula in Excel, so prefix those with a quote
@@ -15,14 +16,17 @@ export async function GET(request: Request) {
   if (!report) {
     return Response.json({ error: "That account is not tracked." }, { status: 404 });
   }
-  const rows = [
-    ["type", "subreddit", "date", "title", "upvotes", "link"],
-    ...report.items.map((i) => [i.kind, i.subreddit, i.at, i.title, i.score, i.permalink]),
-  ];
+  const daily = params.get("view") === "daily";
+  const rows = daily
+    ? dailyRows(report, days)
+    : [
+        ["type", "subreddit", "date", "title", "upvotes", "link"],
+        ...report.items.map((i) => [i.kind, i.subreddit, i.at, i.title, i.score, i.permalink]),
+      ];
   return new Response(rows.map((r) => r.map(cell).join(",")).join("\n"), {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="warmx-${report.account.username}-${days}d.csv"`,
+      "content-disposition": `attachment; filename="warmx-${report.account.username}-${days}d${daily ? "-daily" : ""}.csv"`,
     },
   });
 }
