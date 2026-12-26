@@ -31,10 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <nav aria-label="Main" className="flex shrink-0 flex-col gap-5 border-b border-[#262626] px-4 py-5 md:sticky md:top-0 md:h-screen md:w-56 md:border-r md:border-b-0 print:hidden">
         <Link href="/" className="flex flex-col px-2">
           <span className="flex w-fit items-center gap-2 rounded-lg border-2 border-[#105BFF] px-2.5 py-1 text-xl font-bold tracking-tight text-white">
-            <svg viewBox="0 0 32 32" className="h-6 w-6" fill="white" aria-hidden="true">
-              <path d="M5 27c1-7 5-13 11-17l1-6 3 4c4 0 7 2 8 5 1 2 0 4-2 4-3 0-5-1-7-1-4 3-7 7-9 12-1 1-3 1-5-1z" />
-              <ellipse cx="22.5" cy="11.5" rx="1.8" ry="1" fill="#0b0b0b" />
-            </svg>
+            <img src="/orca.svg" alt="" className="h-7 w-7" />
             orca
           </span>
           <span className="text-xs text-[#a3a3a3]">Reddit reporting and attribution</span>
