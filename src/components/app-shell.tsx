@@ -31,7 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <nav aria-label="Main" className="flex shrink-0 flex-col border-b border-[#272a30] bg-[#101114] py-5 md:sticky md:top-0 md:h-screen md:w-60 md:border-r md:border-b-0 print:hidden">
         <Link href="/" className="mb-8 flex flex-col items-start px-5">
           <span className="flex items-center gap-2 text-[22px] leading-5 font-bold tracking-tight text-[#F1F2F4]">
-            <img src="/orca.svg" alt="" className="h-6 w-6" />
+            <img src="/orca.svg" alt="" className="h-8 w-8" />
             orca
           </span>
           <span className="mt-2 text-xs font-medium leading-snug text-white">Reddit reporting and attribution</span>
