@@ -106,7 +106,7 @@ export async function addAccount(usernameInput: string): Promise<Account> {
   const countRows = await sql<{ count: string }>("select count(*)::text as count from accounts");
   const count = Number(countRows[0]?.count ?? 0);
   if (count >= MAX_ACCOUNTS) {
-    throw new Error(`GoWarm can track ${MAX_ACCOUNTS} accounts for now.`);
+    throw new Error(`orca can track ${MAX_ACCOUNTS} accounts for now.`);
   }
 
   const id = accountId(username);
@@ -118,7 +118,7 @@ export async function addAccount(usernameInput: string): Promise<Account> {
   ]);
   const created = await getAccountById(id);
   if (!created) {
-    throw new Error("The account was saved, but GoWarm could not read it back.");
+    throw new Error("The account was saved, but orca could not read it back.");
   }
   return created;
 }

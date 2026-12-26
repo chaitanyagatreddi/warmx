@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     return new Response(dailyXlsx(report, days), {
       headers: {
         "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "content-disposition": `attachment; filename="gowarm-${report.account.username}-${days}d.xlsx"`,
+        "content-disposition": `attachment; filename="orca-${report.account.username}-${days}d.xlsx"`,
       },
     });
   }
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
   return new Response(rows.map((r) => r.map(cell).join(",")).join("\n"), {
     headers: {
       "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="gowarm-${report.account.username}-${days}d${daily ? "-daily" : ""}.csv"`,
+      "content-disposition": `attachment; filename="orca-${report.account.username}-${days}d${daily ? "-daily" : ""}.csv"`,
     },
   });
 }

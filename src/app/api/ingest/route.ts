@@ -48,7 +48,7 @@ export async function POST(request: Request) {
   }
   const accounts = await sql<{ id: string }>("select id from accounts where lower(username) = lower($1)", [username]);
   if (!accounts[0]) {
-    return Response.json({ error: `u/${username} is not tracked in GoWarm.` }, { status: 404 });
+    return Response.json({ error: `u/${username} is not tracked in orca.` }, { status: 404 });
   }
   let parsed;
   try {

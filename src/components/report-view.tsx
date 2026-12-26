@@ -104,7 +104,7 @@ export function ReportView({ report, limit }: { report: AccountReport; limit?: n
 
         <section className={`${card} flex flex-col gap-3 lg:col-span-2`}>
           <h2 className="text-lg font-semibold">Recent activity</h2>
-          {items.length === 0 ? <p className={`text-sm ${muted}`}>Nothing saved for this window. Run GoWarm sync in Make.</p> : null}
+          {items.length === 0 ? <p className={`text-sm ${muted}`}>Nothing saved for this window. Run orca sync in Make.</p> : null}
           {items.map((i) => {
             const href = safeHttpUrl(i.permalink);
             return (

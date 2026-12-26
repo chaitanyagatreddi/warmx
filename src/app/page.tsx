@@ -27,7 +27,7 @@ async function Home({ searchParams }: { searchParams: Promise<{ account?: string
       <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ff450066] bg-[#ff450029] px-4 py-3 text-sm text-[#f1f2f4]">
         <span>
           {report?.lastFetched ? `Data last fetched ${ago(report.lastFetched)}.` : "No data fetched yet."} Backup:{" "}
-          <a href={MAKE_URL} className="font-semibold text-[#f1f2f4] underline underline-offset-4">GoWarm sync in Make</a>.
+          <a href={MAKE_URL} className="font-semibold text-[#f1f2f4] underline underline-offset-4">orca sync in Make</a>.
         </span>
         <FetchNow />
       </div>

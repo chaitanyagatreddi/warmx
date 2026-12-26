@@ -27,7 +27,7 @@ async function Report({ searchParams }: { searchParams: Promise<{ account?: stri
         <Link href={`/?account=${report.account.id}&days=${days}`} className="text-sm text-[#a3a3a3] hover:text-[#f1f2f4]">← Back to home</Link>
       </div>
       <header className="flex flex-col gap-1 rounded-xl border border-[#262626] bg-[#141414] p-8 text-white border-l-0 border-t-4 border-t-[#ff4500] [print-color-adjust:exact]">
-        <span className="text-[13px] font-semibold uppercase tracking-wider text-[#ff6a33]">GoHook · GoWarm Reddit report</span>
+        <span className="text-[13px] font-semibold uppercase tracking-wider text-[#ff6a33]">GoHook · orca Reddit report</span>
         <h1 className="text-2xl sm:text-[32px] font-bold leading-tight tracking-tight break-words">u/{report.account.username}</h1>
         <p className="text-[15px] text-[#f1f2f4]">
           Last {days} days, to {today}. {report.lastFetched ? `Data fetched ${ago(report.lastFetched)}.` : "No data fetched yet."}

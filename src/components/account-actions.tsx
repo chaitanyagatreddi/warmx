@@ -27,7 +27,7 @@ export function AddAccount({ full }: { full: boolean }) {
       return;
     }
     setUrl("");
-    setMessage(`Added u/${body.account.username}. Run GoWarm sync in Make to load its activity.`);
+    setMessage(`Added u/${body.account.username}. Run orca sync in Make to load its activity.`);
     router.push(`/?account=${body.account.id}`);
     router.refresh();
   }
