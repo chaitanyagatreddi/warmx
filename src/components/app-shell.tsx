@@ -32,7 +32,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link href="/" className="mb-8 flex flex-col items-start px-5">
           <span className="flex items-center gap-2 text-[22px] leading-5 font-bold tracking-tight text-[#F1F2F4]">
             <img src="/orca.svg" alt="" className="h-8 w-8" />
-            orca
+            <span className="flex items-center">
+              <svg aria-hidden="true" viewBox="0 0 10 24" className="mr-[1px] h-[22px] w-[9px]">
+                <path d="M2 21.5L8 2.5" fill="none" stroke="#FF4500" strokeWidth="3" strokeLinecap="round" />
+              </svg>
+              orca
+            </span>
           </span>
           <span className="mt-2 text-xs font-medium leading-snug text-white">Reddit reporting and attribution</span>
         </Link>
