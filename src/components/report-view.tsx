@@ -63,7 +63,6 @@ export function ReportView({ report, limit }: { report: AccountReport; limit?: n
       </section>
 
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Tile label="Active days" value={`${report.activeDays} of ${days}`} note="Days with a post or comment" />
         <Tile
           label="Removed threads"
           value={String(report.removed)}
