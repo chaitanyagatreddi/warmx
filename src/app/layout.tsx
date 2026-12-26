@@ -14,7 +14,7 @@ const robotoMono = Roboto_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "WarmX",
+  title: "GoWarm",
   description: "GoHook weekly proof-of-work report for Reddit account warmup.",
 };
 

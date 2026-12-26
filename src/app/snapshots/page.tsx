@@ -34,7 +34,7 @@ async function Snapshots({ searchParams }: { searchParams: Promise<{ account?: s
       ) : null}
 
       <section aria-label="Snapshots" className="rounded-xl border border-[#262626] bg-[#141414]">
-        {rows.length === 0 ? <p className="p-6 text-sm text-[#a3a3a3]">No snapshots yet. Run WarmX sync in Make to save the first one.</p> : null}
+        {rows.length === 0 ? <p className="p-6 text-sm text-[#a3a3a3]">No snapshots yet. Run GoWarm sync in Make to save the first one.</p> : null}
         {rows.map((s) => {
           // rows are newest first, so the previous day for this account is the next one in the list
           const prev = rows.find((r) => r.username === s.username && r.snapshot_date < s.snapshot_date);

@@ -28,7 +28,7 @@ function sheet(report: AccountReport, days: number, today: Date) {
       : `<c r="${col(c)}${r}" s="${s}" t="inlineStr"><is><t>${esc(v)}</t></is></c>`;
 
   const rows = [
-    `<row r="1">${cell(1, 0, `WarmX: u/${report.account.username}, ${data[0][0]} to ${data[data.length - 1][0]}`, 1)}</row>`,
+    `<row r="1">${cell(1, 0, `GoWarm by GoHook: u/${report.account.username}, ${data[0][0]} to ${data[data.length - 1][0]}`, 1)}</row>`,
     `<row r="2">${header.map((h, c) => cell(2, c, h, 2)).join("")}</row>`,
   ];
   const hyperlinks: string[] = [];

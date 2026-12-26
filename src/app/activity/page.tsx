@@ -49,7 +49,7 @@ async function Activity({ searchParams }: { searchParams: Promise<Params> }) {
       <header className="flex flex-col gap-1">
         <h1 className="text-[32px] font-bold tracking-tight">Stored activity</h1>
         <p className="text-[15px] text-[#a3a3a3]">
-          {mine.filter((i) => i.kind === "Post").length} posts and {mine.filter((i) => i.kind === "Comment").length} comments saved by WarmX{sel ? ` for u/${sel}` : ""}. Removed or deleted items are kept and marked.
+          {mine.filter((i) => i.kind === "Post").length} posts and {mine.filter((i) => i.kind === "Comment").length} comments saved by GoWarm{sel ? ` for u/${sel}` : ""}. Removed or deleted items are kept and marked.
         </p>
       </header>
 
