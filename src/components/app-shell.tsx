@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
 const icon = (d: string) => (
-  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[17px] w-[17px] flex-none" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
     <path d={d} />
   </svg>
 );
@@ -28,10 +28,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-[#141414] focus:px-3 focus:py-2 focus:text-sm">
         Skip to content
       </a>
-      <nav aria-label="Main" className="flex shrink-0 flex-col gap-5 border-b border-[#262626] px-4 py-5 md:sticky md:top-0 md:h-screen md:w-56 md:border-r md:border-b-0 print:hidden">
-        <Link href="/" className="flex flex-col items-start px-2">
-          <span className="flex items-center gap-2 text-[28px] leading-none font-extrabold tracking-tight text-[#F1F2F4]">
-            <img src="/orca.svg" alt="" className="h-8 w-8" />
+      <nav aria-label="Main" className="flex shrink-0 flex-col border-b border-[#272a30] bg-[#101114] py-5 md:sticky md:top-0 md:h-screen md:w-60 md:border-r md:border-b-0 print:hidden">
+        <Link href="/" className="mb-8 flex flex-col items-start px-5">
+          <span className="flex items-center gap-2 text-[22px] leading-5 font-bold tracking-tight text-[#F1F2F4]">
+            <img src="/orca.svg" alt="" className="h-6 w-6" />
             orca
           </span>
           <span className="mt-2 text-xs font-medium leading-snug text-white">Reddit reporting and attribution</span>
@@ -52,19 +52,22 @@ function NavLinksWithAccount({ path }: { path: string }) {
 
 function NavLinks({ path, account }: { path: string; account: string | null }) {
   return (
-    <div className="flex flex-wrap gap-4 md:flex-col">
+    <div className="flex flex-wrap gap-1.5 px-3 md:flex-col">
       {sections.map((s) => (
-        <div key={s.label} className="flex flex-col gap-0.5">
-          <span className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-widest text-[#737373]">{s.label}</span>
+        <div key={s.label} className="flex flex-col gap-1.5 [&+&]:pt-3">
+          <span className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#5c616a]">{s.label}</span>
           {s.links.map((l) => (
             <Link
               key={l.href}
               href={account ? `${l.href}?account=${account}` : l.href}
               aria-current={path === l.href ? "page" : undefined}
-              className={`flex min-h-10 items-center gap-2.5 rounded-lg px-2 text-sm ${
-                path === l.href ? "bg-[#1f1f1f] font-semibold text-white" : "text-[#a3a3a3] hover:text-white"
+              className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                path === l.href
+                  ? "bg-[#1c1e23] text-[#f7f7f8] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
+                  : "text-[#858b95] hover:bg-[#191b1f] hover:text-[#e8eaed]"
               }`}
             >
+              {path === l.href ? <span aria-hidden="true" className="absolute left-0 h-4 w-0.5 rounded-full bg-[#ff6a33]" /> : null}
               {icon(l.d)}
               {l.label}
             </Link>
