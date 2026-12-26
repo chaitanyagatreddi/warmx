@@ -1,0 +1,17 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+body{font:13px system-ui;width:320px;margin:0;padding:14px;background:#101114;color:#e8eaed}
+h1{font-size:15px;margin:0 0 8px}h1 span{color:#ff4500}
+.muted{color:#858b95}input{width:100%;box-sizing:border-box;padding:6px;margin:4px 0;background:#1c1e23;border:1px solid #272a30;color:#fff;border-radius:6px}
+button{padding:6px 10px;border:0;border-radius:6px;background:#ff4500;color:#fff;cursor:pointer}
+li{margin:6px 0;list-style:none}ul{padding:0}
+</style></head><body>
+<h1><span>/</span>orca logger</h1>
+<p>Signed in on Reddit: <b id="who">checking…</b></p>
+<label class="muted">orca key</label>
+<input id="key" type="password" placeholder="Paste the extension key">
+<button id="save">Save key</button> <span id="saved" class="muted"></span>
+<p class="muted">Last 10 actions</p>
+<ul id="log"></ul>
+<script src="popup.js"></script>
+</body></html>

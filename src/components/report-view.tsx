@@ -83,6 +83,11 @@ export function ReportView({ report, limit }: { report: AccountReport; limit?: n
             <span className={`text-sm ${muted}`}>Nothing in this window.</span>
           )}
         </div>
+        <Tile
+          label="Upvotes given"
+          value={String(report.actions.filter((a) => a.kind === "upvote").length)}
+          note={`${report.actions.filter((a) => a.kind === "join").length} subreddits joined · ${report.actions.filter((a) => a.kind === "share").length} shares`}
+        />
       </section>
 
       <section className={`${card} flex flex-col gap-3`}>

@@ -6,6 +6,7 @@ import { dailyXlsx } from "../src/lib/daily-xlsx.ts";
 const bytes = dailyXlsx(
   {
     account: { username: "tester" },
+    actions: [],
     items: [
       { kind: "comment", subreddit: "a", at: "2026-12-25T10:00:00Z", title: "t", permalink: "https://reddit.com/r/a/1?x=1&y=2", score: 2 },
       { kind: "post", subreddit: "b", at: "2026-12-25T11:00:00Z", title: "t", permalink: "https://reddit.com/r/b/2", score: 1 },

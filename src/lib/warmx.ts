@@ -143,6 +143,16 @@ export async function listComments(): Promise<CommentRow[]> {
   );
 }
 
+export type ActionRow = ActionItem & { username: string };
+
+export async function listActions(): Promise<ActionRow[]> {
+  return sql<ActionRow>(
+    `select actions.kind, actions.target, actions.subreddit, actions.link, actions.at::text, accounts.username
+     from actions join accounts on accounts.id = actions.account_id
+     where actions.undone_at is null order by actions.at desc`,
+  );
+}
+
 export async function listSnapshots(): Promise<SnapshotRow[]> {
   return sql<SnapshotRow>(
     `select daily_snapshots.id, accounts.username, daily_snapshots.snapshot_date::text, daily_snapshots.karma,
@@ -172,6 +182,14 @@ export type ActivityItem = {
   score: number | null;
 };
 
+export type ActionItem = {
+  kind: "upvote" | "join" | "share";
+  target: string;
+  subreddit: string | null;
+  link: string | null;
+  at: string;
+};
+
 export type AccountReport = {
   account: Account;
   days: number;
@@ -182,6 +200,8 @@ export type AccountReport = {
   upvotes: number;
   subreddits: { name: string; count: number }[];
   items: ActivityItem[];
+  /** Private actions logged by the Chrome extension, undone ones left out. */
+  actions: ActionItem[];
   lastFetched: string | null;
   removed: number;
   top: ActivityItem | null;
@@ -193,7 +213,7 @@ const REMOVED = /\[\s*(removed|deleted)|removed by (moderator|reddit)/i;
 export async function getAccountReport(accountId: string, days = 7): Promise<AccountReport | null> {
   const account = await getAccountById(accountId);
   if (!account) return null;
-  const [items, snaps, sync] = await Promise.all([
+  const [items, snaps, sync, actions] = await Promise.all([
     sql<ActivityItem>(
       `select 'post' as kind, subreddit, posted_at::text as at, title, permalink, score
          from posts where account_id = $1 and posted_at > now() - make_interval(days => $2)
@@ -211,6 +231,11 @@ export async function getAccountReport(accountId: string, days = 7): Promise<Acc
     sql<{ finished_at: string | null }>(
       "select max(finished_at)::text as finished_at from sync_runs where account_id = $1 and status <> 'error'",
       [accountId],
+    ),
+    sql<ActionItem>(
+      `select kind, target, subreddit, link, at::text from actions
+        where account_id = $1 and undone_at is null and at > now() - make_interval(days => $2) order by at desc`,
+      [accountId, days],
     ),
   ]);
 
@@ -230,6 +255,7 @@ export async function getAccountReport(accountId: string, days = 7): Promise<Acc
     upvotes: items.reduce((sum, i) => sum + (i.score ?? 0), 0),
     subreddits: [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
     items,
+    actions,
     lastFetched: sync[0]?.finished_at ?? null,
     removed: items.filter((i) => REMOVED.test(i.title)).length,
     top: items.reduce<ActivityItem | null>((best, i) => ((i.score ?? 0) > (best?.score ?? -Infinity) ? i : best), null),

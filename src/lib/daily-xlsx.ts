@@ -20,7 +20,7 @@ function sheet(report: AccountReport, days: number, today: Date) {
   const [, ...data] = dailyRows(report, days, today);
   const links = data.map((r) => (r[6] ? String(r[6]).split(" ") : []));
   const maxLinks = Math.max(1, ...links.map((l) => l.length));
-  const header = ["Date", "Posts", "Comments", "Upvotes", "Karma", "Subreddits", ...Array.from({ length: maxLinks }, (_, i) => `Link ${i + 1}`)];
+  const header = ["Date", "Posts", "Comments", "Upvotes", "Karma", "Subreddits", "Upvotes given", "Joined", ...Array.from({ length: maxLinks }, (_, i) => `Link ${i + 1}`)];
   const rels: string[] = [];
   const cell = (r: number, c: number, v: unknown, s = 0) =>
     typeof v === "number"
@@ -36,20 +36,20 @@ function sheet(report: AccountReport, days: number, today: Date) {
     const r = i + 3;
     const empty = d[1] === 0 && d[2] === 0;
     const s = empty ? 3 : 0;
-    const cells = d.slice(0, 6).map((v, c) => cell(r, c, v, s));
+    const cells = [...d.slice(0, 6), d[7], d[8]].map((v, c) => cell(r, c, v, s));
     links[i].forEach((url, j) => {
-      const ref = `${col(6 + j)}${r}`;
+      const ref = `${col(8 + j)}${r}`;
       rels.push(url);
       hyperlinks.push(`<hyperlink ref="${ref}" r:id="rId${rels.length}"/>`);
-      cells.push(cell(r, 6 + j, url, 4));
+      cells.push(cell(r, 8 + j, url, 4));
     });
     rows.push(`<row r="${r}">${cells.join("")}</row>`);
   });
   const sum = (c: number) => data.reduce((t, d) => t + Number(d[c]), 0);
   const t = data.length + 3;
-  rows.push(`<row r="${t}">${cell(t, 0, "Total", 5)}${cell(t, 1, sum(1), 5)}${cell(t, 2, sum(2), 5)}${cell(t, 3, sum(3), 5)}</row>`);
+  rows.push(`<row r="${t}">${cell(t, 0, "Total", 5)}${cell(t, 1, sum(1), 5)}${cell(t, 2, sum(2), 5)}${cell(t, 3, sum(3), 5)}${cell(t, 6, sum(7), 5)}</row>`);
 
-  const widths = [12, 8, 11, 10, 9, 30, ...Array(maxLinks).fill(60)];
+  const widths = [12, 8, 11, 10, 9, 30, 14, 24, ...Array(maxLinks).fill(60)];
   const xml = `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
 <cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>

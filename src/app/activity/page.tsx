@@ -5,7 +5,7 @@ import { SignedOut } from "@/components/signed-out";
 import { safeHttpUrl } from "@/lib/http";
 import { canSee } from "@/lib/access";
 import { getViewer } from "@/lib/viewer";
-import { accountId, listComments, listPosts } from "@/lib/warmx";
+import { accountId, listActions, listComments, listPosts } from "@/lib/warmx";
 
 type Params = { type?: string; account?: string; sub?: string; q?: string };
 
@@ -19,10 +19,20 @@ async function Activity({ searchParams }: { searchParams: Promise<Params> }) {
     return <SignedOut />;
   }
   const p = await searchParams;
-  const [posts, comments] = await Promise.all([listPosts(), listComments()]);
+  const [posts, comments, actions] = await Promise.all([listPosts(), listComments(), listActions()]);
   const all = [
     ...posts.map((x) => ({ kind: "Post", id: x.reddit_id, user: x.username, sub: x.subreddit, at: x.posted_at, title: x.title, link: x.permalink, score: x.score })),
     ...comments.map((x) => ({ kind: "Comment", id: x.reddit_id, user: x.username, sub: x.subreddit, at: x.commented_at, title: x.parent_title ?? "Comment", link: x.permalink, score: x.score })),
+    ...actions.map((x) => ({
+      kind: x.kind === "upvote" ? "Upvote" : x.kind === "join" ? "Join" : "Share",
+      id: `${x.username}:${x.kind}:${x.target}`,
+      user: x.username,
+      sub: x.subreddit ?? (x.kind === "join" ? x.target : ""),
+      at: x.at,
+      title: x.kind === "join" ? `Joined r/${x.target}` : `${x.kind === "upvote" ? "Upvoted" : "Shared"} ${x.target.startsWith("t1_") ? "a comment" : "a post"}`,
+      link: x.link ?? "",
+      score: null as number | null,
+    })),
   ].filter((i) => canSee(viewer, i.user)).sort((a, b) => b.at.localeCompare(a.at));
 
   const users = [...new Set(all.map((i) => i.user))];
@@ -71,6 +81,8 @@ async function Activity({ searchParams }: { searchParams: Promise<Params> }) {
           <Chip href={href({ type: undefined })} active={!p.type}>All {mine.length}</Chip>
           <Chip href={href({ type: "post" })} active={p.type === "post"}>Posts {mine.filter((i) => i.kind === "Post").length}</Chip>
           <Chip href={href({ type: "comment" })} active={p.type === "comment"}>Comments {mine.filter((i) => i.kind === "Comment").length}</Chip>
+          <Chip href={href({ type: "upvote" })} active={p.type === "upvote"}>Upvotes given {mine.filter((i) => i.kind === "Upvote").length}</Chip>
+          <Chip href={href({ type: "join" })} active={p.type === "join"}>Joined {mine.filter((i) => i.kind === "Join").length}</Chip>
           {users.length > 1
             ? users.map((u) => (
                 <Chip key={u} href={href({ account: sel === u ? undefined : accountId(u) })} active={sel === u}>u/{u}</Chip>
@@ -99,7 +111,7 @@ async function Activity({ searchParams }: { searchParams: Promise<Params> }) {
               <div className="flex flex-wrap items-center gap-2">
                 <Tag tone={i.kind === "Post" ? "orange" : undefined}>{i.kind}</Tag>
                 <Tag>r/{i.sub}</Tag>
-                <Tag>{i.score ?? 0} {i.score === 1 ? "upvote" : "upvotes"}</Tag>
+                {i.score !== null ? <Tag>{i.score} {i.score === 1 ? "upvote" : "upvotes"}</Tag> : null}
                 {REMOVED.test(i.title) ? <Tag tone="orange">Removed thread</Tag> : null}
                 <span className="text-xs text-[#737373]">{day(i.at)}{users.length > 1 ? ` · u/${i.user}` : ""}</span>
               </div>

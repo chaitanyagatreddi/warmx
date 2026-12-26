@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "orca logger",
+  "version": "0.1.0",
+  "description": "Logs your own upvotes, joins and shares on Reddit to orca. Never clicks anything itself.",
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["https://warmx.gohook.workers.dev/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "matches": ["https://www.reddit.com/*"], "js": ["content.js"], "run_at": "document_idle" }],
+  "action": { "default_popup": "popup.html", "default_title": "orca logger" }
+}
