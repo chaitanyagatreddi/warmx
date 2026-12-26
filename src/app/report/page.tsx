@@ -39,11 +39,8 @@ async function Report({ searchParams }: { searchParams: Promise<{ account?: stri
           Export
         </summary>
         <div className="absolute right-0 bottom-14 flex w-48 flex-col gap-1 rounded-xl border border-[#262626] bg-[#141414] p-2 shadow-xl">
-          <a href={`/api/report?account=${report.account.id}&days=${days}`} className="flex min-h-10 items-center rounded-lg px-3 text-sm hover:bg-[#1f1f1f]">
-            Download CSV
-          </a>
           <a href={`/api/report?account=${report.account.id}&days=${days}&view=daily`} className="flex min-h-10 items-center rounded-lg px-3 text-sm hover:bg-[#1f1f1f]">
-            Download daily CSV
+            Download CSV
           </a>
           <PrintButton />
         </div>
