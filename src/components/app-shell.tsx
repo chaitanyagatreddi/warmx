@@ -31,7 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <nav aria-label="Main" className="flex shrink-0 flex-col gap-5 border-b border-[#262626] px-4 py-5 md:sticky md:top-0 md:h-screen md:w-56 md:border-r md:border-b-0 print:hidden">
         <Link href="/" className="flex flex-col px-2">
           <span className="text-xl font-bold tracking-tight">go<span className="text-[#ff4500]">/</span>warm</span>
-          <span className="text-xs text-[#a3a3a3]">Reddit warmup tracker</span>
+          <span className="text-xs text-[#a3a3a3]">Reddit reporting and attribution</span>
         </Link>
         <Suspense fallback={<NavLinks path={path} account={null} />}>
           <NavLinksWithAccount path={path} />
