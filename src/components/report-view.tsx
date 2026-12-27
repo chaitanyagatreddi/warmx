@@ -18,7 +18,7 @@ export function ReportHeader({ report }: { report: AccountReport }) {
   const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   return (
     <header className="flex flex-col gap-1 rounded-xl bg-[linear-gradient(110deg,#241815_0%,#4a2418_45%,#ff4500_100%)] px-6 py-6 text-white [print-color-adjust:exact]">
-      <span className="text-[12px] font-semibold uppercase tracking-wider text-[#ff6a33]">GoHook · orca warmup report</span>
+      <span className="font-mono text-[12px] font-semibold uppercase tracking-wider text-[#ff6a33]">GoHook · orca warmup report</span>
       <h1 className="text-2xl font-bold tracking-tight break-words sm:text-[28px]">u/{report.account.username}</h1>
       <p className="text-sm text-[#f1f2f4]">
         Last {report.days} days, to {today}. Data fetched {ago(report.lastFetched)}.

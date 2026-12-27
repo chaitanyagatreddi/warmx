@@ -30,7 +30,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </a>
       <nav aria-label="Main" className="flex shrink-0 flex-col border-b border-[#272a30] bg-[#101114] py-5 md:sticky md:top-0 md:h-screen md:w-60 md:border-r md:border-b-0 print:hidden">
         <Link href="/" className="mb-8 flex flex-col items-start px-5">
-          <span className="flex items-center gap-2 text-[22px] leading-5 font-bold tracking-tight text-[#F1F2F4]">
+          <span className="flex items-center gap-2 font-heading text-[22px] leading-5 font-bold tracking-tight text-[#F1F2F4]">
             <img src="/orca.svg" alt="" className="h-8 w-8" />
             <span className="flex items-center">
               <svg aria-hidden="true" viewBox="0 0 10 24" className="mr-[1px] h-[22px] w-[9px]">
@@ -60,7 +60,7 @@ function NavLinks({ path, account }: { path: string; account: string | null }) {
     <div className="flex flex-wrap gap-1.5 px-3 md:flex-col">
       {sections.map((s) => (
         <div key={s.label} className="flex flex-col gap-1.5 [&+&]:pt-3">
-          <span className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#5c616a]">{s.label}</span>
+          <span className="px-3 pb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5c616a]">{s.label}</span>
           {s.links.map((l) => (
             <Link
               key={l.href}
