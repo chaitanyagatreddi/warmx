@@ -203,6 +203,7 @@ export type AccountReport = {
   /** Private actions logged by the Chrome extension, undone ones left out. */
   actions: ActionItem[];
   lastFetched: string | null;
+  activeDays: number;
   removed: number;
   top: ActivityItem | null;
   karmaSeries: { date: string; karma: number }[];
@@ -257,6 +258,7 @@ export async function getAccountReport(accountId: string, days = 7): Promise<Acc
     items,
     actions,
     lastFetched: sync[0]?.finished_at ?? null,
+    activeDays: new Set(items.map((i) => i.at.slice(0, 10))).size,
     removed: items.filter((i) => REMOVED.test(i.title)).length,
     top: items.reduce<ActivityItem | null>((best, i) => ((i.score ?? 0) > (best?.score ?? -Infinity) ? i : best), null),
     karmaSeries: snaps

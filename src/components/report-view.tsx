@@ -13,6 +13,33 @@ export function ago(iso: string | null): string {
   return `${Math.round(hours / 24)} days ago`;
 }
 
+/** Orange gradient title card from the report mockup. */
+export function ReportHeader({ report }: { report: AccountReport }) {
+  const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  return (
+    <header className="flex flex-col gap-1 rounded-xl bg-[linear-gradient(110deg,#241815_0%,#4a2418_45%,#ff4500_100%)] px-6 py-6 text-white [print-color-adjust:exact]">
+      <span className="text-[12px] font-semibold uppercase tracking-wider text-[#ff6a33]">GoHook · orca warmup report</span>
+      <h1 className="text-2xl font-bold tracking-tight break-words sm:text-[28px]">u/{report.account.username}</h1>
+      <p className="text-sm text-[#f1f2f4]">
+        Last {report.days} days, to {today}. Data fetched {ago(report.lastFetched)}.
+      </p>
+    </header>
+  );
+}
+
+/** Download CSV / Excel / PDF buttons from the report mockup. PDF opens the report page and prints it. */
+export function DownloadButtons({ report }: { report: AccountReport }) {
+  const q = `account=${report.account.id}&days=${report.days}`;
+  const ghost = "inline-flex min-h-10 items-center rounded-lg border border-[#3a3a3a] px-4 text-sm font-semibold text-[#f1f2f4] hover:border-[#f1f2f4]";
+  return (
+    <div className="flex flex-wrap gap-2 print:hidden">
+      <a href={`/api/report?${q}&view=daily`} className={ghost}>Download CSV</a>
+      <a href={`/api/report?${q}&view=xlsx`} className={ghost}>Download Excel</a>
+      <a href={`/report?${q}&print=1`} className="inline-flex min-h-10 items-center rounded-lg bg-[#ff4500] px-4 text-sm font-semibold text-white hover:bg-[#ff6a33]">Download PDF</a>
+    </div>
+  );
+}
+
 function Tile({ label, value, note, good, warn }: { label: string; value: string; note?: string; good?: boolean; warn?: boolean }) {
   return (
     <div className={`${card} flex flex-col gap-1.5 ${warn ? "!bg-[#ff450029]" : ""}`}>
@@ -63,6 +90,7 @@ export function ReportView({ report, limit }: { report: AccountReport; limit?: n
       </section>
 
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Tile label="Active days" value={`${report.activeDays} of ${days}`} note="Days with a post or comment" />
         <Tile
           label="Removed threads"
           value={String(report.removed)}
@@ -83,6 +111,9 @@ export function ReportView({ report, limit }: { report: AccountReport; limit?: n
             <span className={`text-sm ${muted}`}>Nothing in this window.</span>
           )}
         </div>
+      </section>
+
+      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Tile
           label="Upvotes given"
           value={String(report.actions.filter((a) => a.kind === "upvote").length)}

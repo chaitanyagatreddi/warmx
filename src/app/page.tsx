@@ -2,8 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AddAccount, DeleteAccount, FetchNow } from "@/components/account-actions";
-import { pill } from "@/components/chip";
-import { ReportView, ago } from "@/components/report-view";
+import { DownloadButtons, ReportHeader, ReportView, ago } from "@/components/report-view";
 import { SignedOut } from "@/components/signed-out";
 import { canSee, scopeOf } from "@/lib/access";
 import { getViewer } from "@/lib/viewer";
@@ -59,31 +58,22 @@ async function Home({ searchParams }: { searchParams: Promise<{ account?: string
 
       {report ? (
         <>
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-semibold">u/{report.account.username}</h2>
-              <div className="mt-2 flex gap-1 text-sm">
-                {[7, 30].map((d) => (
-                  <Link
-                    key={d}
-                    href={`/?account=${report.account.id}&days=${d}`}
-                    aria-current={d === days ? "page" : undefined}
-                    className={`inline-flex min-h-11 items-center rounded-lg px-3 ${d === days ? "bg-[#1f1f1f] text-[#f1f2f4]" : "text-[#a3a3a3]"}`}
-                  >
-                    Last {d} days
-                  </Link>
-                ))}
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {owner ? <DeleteAccount id={report.account.id} username={report.account.username} /> : null}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {owner ? <DeleteAccount id={report.account.id} username={report.account.username} /> : null}
+            <DownloadButtons report={report} />
+          </div>
+          <ReportHeader report={report} />
+          <div className="flex gap-1 text-sm">
+            {[7, 30].map((d) => (
               <Link
-                href={`/report?account=${report.account.id}&days=${days}`}
-                className={pill}
+                key={d}
+                href={`/?account=${report.account.id}&days=${d}`}
+                aria-current={d === days ? "page" : undefined}
+                className={`inline-flex min-h-11 items-center rounded-lg px-3 ${d === days ? "bg-[#1f1f1f] text-[#f1f2f4]" : "text-[#a3a3a3]"}`}
               >
-                Generate report
+                Last {d} days
               </Link>
-            </div>
+            ))}
           </div>
           <ReportView report={report} limit={6} />
         </>

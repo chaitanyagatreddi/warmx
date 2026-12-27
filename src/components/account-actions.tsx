@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const btn = "min-h-11 rounded-lg px-5 font-semibold disabled:opacity-50";
@@ -84,14 +84,6 @@ export function DeleteAccount({ id, username }: { id: string; username: string }
   );
 }
 
-export function PrintButton() {
-  return (
-    <button type="button" onClick={() => window.print()} className="flex min-h-10 items-center rounded-lg px-3 text-left text-sm hover:bg-[#1f1f1f]">
-      Download PDF
-    </button>
-  );
-}
-
 export function FetchNow() {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -111,4 +103,13 @@ export function FetchNow() {
       {message ? <span aria-live="polite">{message}</span> : null}
     </span>
   );
+}
+
+/** Opens the print dialog once the report has rendered (Download PDF). */
+export function AutoPrint() {
+  useEffect(() => {
+    const t = setTimeout(() => window.print(), 400);
+    return () => clearTimeout(t);
+  }, []);
+  return null;
 }
