@@ -9,7 +9,10 @@
   // Hyperdrive config "warmx-db", pointing at the WarmX Supabase session pooler (port 5432).
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "42430dd794cd45dda0d221ab93eb263a" }],
   // Secrets, set with `npx wrangler secret put <NAME>`, never in this file:
-  //   DATABASE_URL (local only now), MAKE_INGEST_KEY, MAKE_WEBHOOK_URL, CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD
-  // ponytail: temporary, site open with no sign-in until Access emails are added. Delete this to lock it again.
-  "vars": { "WARMX_OPEN": "1" },
+  //   DATABASE_URL (local only now), MAKE_INGEST_KEY, MAKE_WEBHOOK_URL, EXTENSION_KEY
+  // Cloudflare Access settings (public, not secrets), read from the live login redirect on 27 Dec 2026.
+  "vars": {
+    "CF_ACCESS_TEAM_DOMAIN": "https://withered-silence-2e25.cloudflareaccess.com",
+    "CF_ACCESS_AUD": "4f8ba05c853b5fbe275a681e68c73e6002dddc94c1ca9ef71187e391c05a689d",
+  },
 }
